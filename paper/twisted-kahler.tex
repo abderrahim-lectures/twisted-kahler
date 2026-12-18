@@ -1,4 +1,4 @@
-% Version: v2 (2026-12-18) — referee revision: M1-M5 fixes, Lean statement alignment
+% Version: v3 (2026-12-18) - introduction prose: no meta run-in headings
 \documentclass[]{interact}
 \usepackage[utf8]{inputenc}
 \usepackage{lmodern}
@@ -37,7 +37,7 @@
 \newcommand{\id}{\mathrm{id}}
 \newcommand{\Se}{S^{e}}
 \newcommand{\Te}{T^{e}}
-\newcommand{\paperversion}{2}
+\newcommand{\paperversion}{3}
 
 \begin{document}
 \title{Twisted K\"ahler Bimodules and the Yoneda Classification of $\sigma$-Derivation Functors}
@@ -89,7 +89,6 @@ We also show that the full subcategory is not a groupoid.
 The third aim is the Morita description of twisted derivation functors (Theorem~\ref{thm:morita}) and the matrix transport of twists (Proposition~\ref{prop:twist-matrix}).
 We also prove the functor-level line example $S=k[x]$ (Proposition~\ref{prop:line}).
 
-\paragraph{Prior art.}
 For $\sigma=\tau=\id$, the universal module of K\"ahler differentials is classical \cite[§1]{Johnson1969}; see also \cite[Lemma~5.5]{Ginzburg2001}, \cite[§2.3]{ChenEshmatovEshmatovYang2017}, \cite[Theorem~4.1]{HonganKomatsu2000}, and \cite{DuboisVioletteMichor1996}.
 For a commutative algebra and two endomorphisms, Chaudhuri \cite[Theorem~3.1]{Chaudhuri2019} constructs a universal object for one-sided $A$-linear maps.
 Single twists appear in \cite[Definition~3.3 and (3.1)]{LeStumQuiros2018} and \cite[§2.1]{Larsson2014}; the abstract of \cite{KaroubiSuarezAlvarez2003} announces twisted K\"ahler forms for a commutative algebra with one endomorphism.
@@ -114,14 +113,13 @@ Graded twisting systems are a different notion \cite{Zhang1996,Sierra2009}.
 G\"uven \cite{Gunven2013} earlier defines generalized $(\sigma,\tau)$-derivations.
 Liu--Shiue \cite{LiuShiue2007} and Boudine--Zerra \cite{BoudineZerra2024} define two-twist derivations on rings and modules.
 
-\paragraph{New contribution.}
 We construct the two-parameter representing bimodule $\Omega_{\sigma,\tau}(S)$ as a quotient of a free $S$-bimodule for a noncommutative unital algebra (Definition~\ref{def:omega} and Theorem~\ref{thm:universal}).
 For commutative $S$, Proposition~\ref{prop:commutative} identifies it with an ideal of $S^e$.
 We apply the Yoneda lemma to classify all natural transformations between the twisted derivation functors (Theorem~\ref{thm:yoneda}), and we show that the full subcategory is not a groupoid.
 We derive a Morita transport formula for these functors (Theorem~\ref{thm:morita}) and compute the transported twist in the matrix context (Proposition~\ref{prop:twist-matrix}).
 Example~\ref{ex:morita-counter} shows that the extra hypothesis in Theorem~\ref{thm:morita} is needed.
 Proposition~\ref{prop:line} records the functor-level line example.
-The splitting of generalized derivations is prior art (Theorem~\ref{thm:aa-splitting} and Corollary~\ref{cor:aa-natural}); we use it to identify the generalized representing module (Corollary~\ref{cor:gder-rep}).
+The splitting of generalized derivations is already proved in Theorem~\ref{thm:aa-splitting}, Corollary~\ref{cor:aa-natural} and Theorem~\ref{thm:abf-splitting}; we use it to identify the generalized representing module (Corollary~\ref{cor:gder-rep}).
 
 We follow this order.
 Section~\ref{sec:prelim} fixes the conventions and recalls the cited notions, and it contains no new results.

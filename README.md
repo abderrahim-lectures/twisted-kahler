@@ -1,8 +1,8 @@
 # Twisted Kähler Bimodules and the Yoneda Classification of σ-Derivation Functors
 
 **Author:** Abderrahim Adrabi, Faculty of Sciences, Mohammed V University in Rabat, Morocco  
-**Version:** v2 (2026-12-18)  
-**PDF:** [`pdf/twisted-kahler-v2.pdf`](pdf/twisted-kahler-v2.pdf)  
+**Version:** v3 (2026-12-18)  
+**PDF:** [`pdf/twisted-kahler-v3.pdf`](pdf/twisted-kahler-v3.pdf)  
 **Source:** [`paper/twisted-kahler.tex`](paper/twisted-kahler.tex)  
 **Lean 4 companion:** [`lean/Research/TwistedKahler/Basic.lean`](lean/Research/TwistedKahler/Basic.lean)
 
@@ -22,6 +22,11 @@ When Q⊗_S Ω_σ(S)⊗_S P ≅ Ω_τ(T), the same theorem identifies Der_σ(S,G
 In the rank-one context, inner twisted derivations are preserved (Proposition 5.7); this fails in general (Example 5.8).
 For S = k[x] over a field k, every pair of twists gives Ω_{σ,τ}(S) ≅ S^e and Der_{σ,τ}(S,−) ≅ Der_{id}(S,−); the conjugacy class of x ↦ x+1 consists of x ↦ x+q with q ∈ k^× (Proposition 5.9).
 
+## Changes
+
+- **v3** (2026-12-18): removed the "Prior art" and "New contribution" run-in headings from the Introduction; the related-work and contribution text now reads as continuous prose. No mathematical change.
+- **v2** (2026-12-18): referee revision M1–M5 and full proofs.
+
 ## Contents
 
 1. Introduction
@@ -37,7 +42,7 @@ cd paper
 latexmk -pdf
 ```
 
-This produces `paper/build/twisted-kahler-v2.pdf` using the vendored `interact.cls` and styles in `cls/`.
+This produces `paper/build/twisted-kahler-v3.pdf` using the vendored `interact.cls` and styles in `cls/`.
 
 ## Lean 4 companion
 
@@ -49,7 +54,7 @@ This produces `paper/build/twisted-kahler-v2.pdf` using the vendored `interact.c
 - Referee revision applied (major revision, 0 fatal findings); all Loom, abstract-sync, section-relevance, style, novelty and release-preflight gates pass in the main repository.
 - Prior-art gate is degraded: zbMATH and MathSciNet were not reached (API denials/timeouts); this is recorded in the main repository's `prior-art.md`.
 - General existence of a transported twist for an arbitrary strict Morita context remains open (the matrix case is proved; a counterexample shows the naive unconditional formula fails).
-- Reference zip attached to release v2 contains 27 of 29 bibliography items; AdamykEtAl2022 and KaroubiSuarezAlvarez2003 have no local full text.
+- Reference zip attached to release v3 contains 27 of 29 bibliography items; AdamykEtAl2022 and KaroubiSuarezAlvarez2003 have no local full text.
 
 ## Citation
 
@@ -58,7 +63,7 @@ This produces `paper/build/twisted-kahler-v2.pdf` using the vendored `interact.c
   author       = {Adrabi, Abderrahim},
   title        = {Twisted Kähler Bimodules and the Yoneda Classification of σ-Derivation Functors},
   year         = {2026},
-  version      = {v2},
+  version      = {v3},
   howpublished = {Preprint, \url{https://github.com/abderrahim-lectures/twisted-kahler}}
 }
 ```
