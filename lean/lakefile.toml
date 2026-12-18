@@ -1,0 +1,39 @@
+name = "Research"
+defaultTargets = ["Research"]
+
+[[require]]
+name = "mathlib"
+git = "https://github.com/leanprover-community/mathlib4"
+rev = "v4.36.0" # latest stable Mathlib release
+
+
+# TauCeti: the shared Lean mathematics library (tagged release v4.36.0, the
+# same Mathlib rev fc4f59e as this package). Per taucetiproject.org/#use, its
+# manifest pins Mathlib; the cache service "tauceti" is configured globally in
+# ~/.lake/config.toml.
+[[require]]
+name = "TauCeti"
+git = "https://github.com/TauCetiProject/TauCeti.git"
+rev = "v4.36.0"
+
+[[lean_lib]]
+name = "Research"
+# NOTE (2026-09-04): deliberately NOT `globs = ["Research.+"]`.
+# Lake builds only Research.lean's import closure (21 of 33 modules). The other 12
+# are reachable by naming them explicitly (`lake build Research.Incidence.Center`)
+# and 8 of them compile fine; paper packages import those directly.
+# Research.BraidedSymDeriv.All is in the closure since 2026-11-27, so a plain
+# `lake build` covers the braided-sym-deriv package.
+# DiagLiftSpace.lean and Zpd/{DualNumbers,NonZeroProductDetermined}.lean are
+# INTENTIONALLY excluded and known-red, pending reformulation onto the
+# IncidenceAlgebra dual basis — see
+# ledger/projects/zpd-trivial-extension-incidence/formalization-debt.md
+# ("STATUS CHANGED 2026-08-20 -> statement-only (deferred)").
+# Adding a blanket glob turns that documented deferral into a permanently red
+# build. The real safeguard is that sync-map.yaml's status must match the debt
+# register, which `lean/scripts/check-axioms.sh` now checks by elaboration.
+
+# Background library of braided-sym-deriv (pulled from its public repo, 2026-11-02).
+[[lean_lib]]
+name = "Background"
+roots = ["Background.Basic", "Background.Reduced", "Background.Nonassoc", "Background.FDerivation", "Background.JordanHerstein", "Background.JordanProduct", "Background.Involution", "Background.AlphaDerivation", "Background.Hochschild", "Background.HochschildComplex", "Background.HochschildGeneral", "Background.BraidedDerivation", "Background.PaperBridge", "Background.All"]
