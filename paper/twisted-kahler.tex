@@ -1,4 +1,4 @@
-% Version: v3 (2026-12-18) - introduction prose: no meta run-in headings
+% Version: v4 (2026-12-19) - non-existence of transported twists; Lean debt rows closed
 \documentclass[]{interact}
 \usepackage[utf8]{inputenc}
 \usepackage{lmodern}
@@ -37,7 +37,7 @@
 \newcommand{\id}{\mathrm{id}}
 \newcommand{\Se}{S^{e}}
 \newcommand{\Te}{T^{e}}
-\newcommand{\paperversion}{3}
+\newcommand{\paperversion}{4}
 
 \begin{document}
 \title{Twisted K\"ahler Bimodules and the Yoneda Classification of $\sigma$-Derivation Functors}
@@ -57,16 +57,17 @@ For commutative $S$, we identify $\Omega_{\sigma,\tau}(S)$ with the ideal of $S^
 We recall the splitting of generalized $(\sigma,\tau)$-derivations from prior work.
 It yields the representing bimodule $\Omega_{\sigma,\tau}(S)\oplus\Se$ for the generalized functor (Corollary~\ref{cor:gder-rep}).
 
-The Yoneda lemma classifies all natural transformations between these functors.
+The Yoneda lemma gives an $R$-linear bijection from the natural transformations between two of these functors to the $\Se$-linear maps between their representing modules (Theorem~\ref{thm:yoneda}).
 For $S\neq0$, the full subcategory they span is not a groupoid (Theorem~\ref{thm:yoneda}).
 Let $(S,T,P,Q)$ be a strict Morita context over $R$, and let $\sigma\in\Aut_R(S)$.
 In the matrix context $S=M_n(T)$, $P=T^n$, $Q=(T^n)^*$, a twist $\sigma(a)=g\alpha(a)g^{-1}$ transports to $\tau=\alpha$ (Proposition~\ref{prop:twist-matrix}).
 For every unital $T$-bimodule $N$, there is a natural bijection $\Der_\sigma(S,G(N))\cong\Hom_{\Te}(Q\otimes_S\Omega_\sigma(S)\otimes_S P,N)$ (Theorem~\ref{thm:morita}).
 If $Q\otimes_S\Omega_\sigma(S)\otimes_S P\cong\Omega_\tau(T)$, the same theorem identifies $\Der_\sigma(S,G(N))$ with $\Der_\tau(T,N)$ and the two endomorphism algebras.
 Any twist $\tau$ with $Q\otimes_S L_\sigma\otimes_S P\cong T_\tau$ is unique up to inner automorphism (Theorem~\ref{thm:morita}).
+Such a twist can fail to exist (Proposition~\ref{prop:twist-nonexistence}).
 In the rank-one context, the identification $G(N)\cong N$ maps $\mathrm{Inn}_{\sigma,\tau}(A,G(N))$ onto $\mathrm{Inn}_{\sigma,\tau}(A,N)$ (Proposition~\ref{prop:inner-rank-one}); this fails in general (Example~\ref{ex:morita-counter}).
 Let $S=k[x]$ over a field $k$.
-Every pair of twists gives $\Omega_{\sigma,\tau}(S)\cong\Se$ and $\Der_{\sigma,\tau}(S,-)\cong\Der_{\mathrm{id}}(S,-)$.
+Every pair of twists gives $\Omega_{\sigma,\tau}(S)\cong\Se$, since $D\mapsto D(x)$ is a natural bijection $\Der_{\sigma,\tau}(S,M)\cong M$ (Proposition~\ref{prop:line}).
 The conjugacy class of the translation $x\mapsto x+1$ in $\Aut_k(k[x])$ is the set of translations $x\mapsto x+q$ with $q\in k^\times$ (Proposition~\ref{prop:line}).
 \end{abstract}
 
@@ -87,6 +88,7 @@ For commutative $S$, we describe $\Omega_{\sigma,\tau}(S)$ as an ideal of $S^e$ 
 The second aim is the Yoneda classification of natural transformations between twisted derivation functors (Theorem~\ref{thm:yoneda}).
 We also show that the full subcategory is not a groupoid.
 The third aim is the Morita description of twisted derivation functors (Theorem~\ref{thm:morita}) and the matrix transport of twists (Proposition~\ref{prop:twist-matrix}).
+We also show that a transported twist need not exist (Proposition~\ref{prop:twist-nonexistence}).
 We also prove the functor-level line example $S=k[x]$ (Proposition~\ref{prop:line}).
 
 For $\sigma=\tau=\id$, the universal module of K\"ahler differentials is classical \cite[§1]{Johnson1969}; see also \cite[Lemma~5.5]{Ginzburg2001}, \cite[§2.3]{ChenEshmatovEshmatovYang2017}, \cite[Theorem~4.1]{HonganKomatsu2000}, and \cite{DuboisVioletteMichor1996}.
@@ -117,6 +119,7 @@ We construct the two-parameter representing bimodule $\Omega_{\sigma,\tau}(S)$ a
 For commutative $S$, Proposition~\ref{prop:commutative} identifies it with an ideal of $S^e$.
 We apply the Yoneda lemma to classify all natural transformations between the twisted derivation functors (Theorem~\ref{thm:yoneda}), and we show that the full subcategory is not a groupoid.
 We derive a Morita transport formula for these functors (Theorem~\ref{thm:morita}) and compute the transported twist in the matrix context (Proposition~\ref{prop:twist-matrix}).
+We also show that a transported twist need not exist (Proposition~\ref{prop:twist-nonexistence}).
 Example~\ref{ex:morita-counter} shows that the extra hypothesis in Theorem~\ref{thm:morita} is needed.
 Proposition~\ref{prop:line} records the functor-level line example.
 The splitting of generalized derivations is already proved in Theorem~\ref{thm:aa-splitting}, Corollary~\ref{cor:aa-natural} and Theorem~\ref{thm:abf-splitting}; we use it to identify the generalized representing module (Corollary~\ref{cor:gder-rep}).
@@ -126,7 +129,8 @@ Section~\ref{sec:prelim} fixes the conventions and recalls the cited notions, an
 Section~\ref{sec:kahler} defines the twisted K\"ahler bimodule $\Omega_{\sigma,\tau}(S)$ and proves its universal property, its commutative description, and the representing module of generalized derivations.
 Section~\ref{sec:yoneda} uses the Yoneda lemma to classify all natural transformations between the twisted derivation functors and shows that the full subcategory is not a groupoid.
 Section~\ref{sec:morita} proves the Morita transport theorem, the matrix transport of twists, and uniqueness of the transported twist.
-It also treats inner twisted derivations in the rank-one context, gives the counterexample for the general case, and proves the line example $S=k[x]$.
+It also shows that a transported twist need not exist.
+It treats inner twisted derivations in the rank-one context, gives the counterexample for the general case, and proves the line example $S=k[x]$.
 
 \section{Preliminaries}\label{sec:prelim}
 
@@ -455,10 +459,7 @@ We use Definition~\ref{def:gder} in the splitting theorem and in Corollary~\ref{
 We state the splitting theorem of Arga\c{c}--Albas \cite[Theorem~3.1]{ArgacAlbas2002} in the next result.
 
 \begin{theorem}[{\cite[Theorem~3.1]{ArgacAlbas2002}}]\label{thm:aa-splitting}
-Let $k$ be a commutative ring, let $A$ be a unital $k$-algebra, and let $\sigma,\tau\colon A\to A$ be $k$-endomorphisms.
-Let $M$ be an $A/k$-bimodule.
-Assume that $\{m\in M\mid Am=0\}=0$ and that $\sigma\colon A\to A$ is surjective.
-Then the sequence of $k$-modules
+Let $k$ be a commutative ring, let $A$ be a unital $k$-algebra, and let $\sigma,\tau\colon A\to A$ be $k$-endomorphisms. Let $M$ be an $A/k$-bimodule. Assume that $\{m\in M\mid Am=0\}=0$ and that $\sigma\colon A\to A$ is surjective. Then the sequence of $k$-modules
 \[
 \begin{aligned}
 0\to M&\xrightarrow{\psi_M}\gDer_{\sigma,\tau}(A,M)\\
@@ -492,9 +493,9 @@ For a unital $R$-algebra $S$ and a unital $S$-bimodule $M$, the hypotheses of Th
 Indeed, $Sm=0$ implies $m=1\cdot m=0$, and $\sigma$ is bijective.
 Thus Corollary~\ref{cor:aa-natural} applies.
 With $\tau=\id$ it gives the one-sided splitting of Adrabi--Bennis--Fahid \cite[Theorem~2.3 and p.~4757]{AdrabiBennisFahid2023}.
-We record the representing module of the generalized functor.
+We record the module that represents the generalized functor.
 
-\begin{corollary}[Representing module of generalized derivations]\label{cor:gder-rep}
+\begin{corollary}[The generalized functor is represented by $\Omega_{\sigma,\tau}(S)\oplus\Se$]\label{cor:gder-rep}
 Let $S$ be a unital $R$-algebra and let $\sigma,\tau\in\Aut_R(S)$.
 For every unital $S$-bimodule $M$ there is an $R$-linear bijection
 \[
@@ -873,6 +874,105 @@ Then $T_\tau\cong F(L_\sigma)\cong T_{\tau'}$.
 By Lemma~\ref{lem:twist-unique}, $\tau'=u\tau u^{-1}$ for a unit $u\in T$.
 \end{proof}
 
+The last clause of Theorem~\ref{thm:morita} is conditional.
+The next proposition shows that the twist need not exist.
+
+\begin{proposition}[Non-existence of transported twists]\label{prop:twist-nonexistence}
+Let $R=\mathbb{Z}$, let $T=\mathbb{Z}[s]/(s^2+5)$, and let $I=(2,1+s)$ be the ideal of $T$ generated by $2$ and $1+s$.
+Put $P=T\oplus I$, $S=\End_T(P)$, and $Q=\Hom_T(P,T)$, with the evaluation pairings
+\[
+\mu(p\otimes f)(p')=p\,f(p'),\qquad \nu(f\otimes p)=f(p).
+\]
+Then $(S,T,P,Q)$ is a strict Morita context over $R$.
+There is $\sigma\in\Aut_R(S)$ with $Q\otimes_S L_\sigma\otimes_S P\cong I$ as $T$-bimodules.
+For every $\tau\in\Aut_R(T)$ the bimodules $Q\otimes_S L_\sigma\otimes_S P$ and $T_\tau$ are not isomorphic.
+\end{proposition}
+
+\begin{proof}
+Write $a=2$ and $b=1+s$.
+Since $b^2=-4+2s$, we have
+\[
+2=ab-b^2-a^2.
+\]
+Each of $a^2$, $ab$ and $b^2$ lies in $(2)$, and $I$ is generated by $a$ and $b$.
+Hence $I^2=(2)$.
+The ring $T$ is a domain.
+For $x\in I$ the element $bx$ lies in $bI\subseteq I^2=(2)$, so $bx/2\in T$.
+The maps $f_1,f_2,f_3\colon I\to T$ given by
+\[
+f_1(x)=\frac{bx}{2},\qquad f_2(x)=-\frac{bx}{2},\qquad f_3(x)=-x
+\]
+are $T$-linear, and
+\[
+a f_1(x)+b f_2(x)+a f_3(x)=\frac{x}{2}(ab-b^2-a^2)=x
+\]
+for every $x\in I$.
+Thus $I$ is a direct summand of $T^3$, so $I$ is finitely generated projective.
+The map
+\[
+I\otimes_T I\longrightarrow T,\qquad x\otimes z\longmapsto\frac{xz}{2},
+\]
+is well defined and $T$-bilinear, because $xz\in I^2=(2)$.
+It is surjective because $1=(ab-b^2-a^2)/2$ is the image of $a\otimes b-b\otimes b-a\otimes a$.
+The module $I\otimes_T I$ is projective, hence torsion-free.
+Let $K$ be the fraction field of $T$.
+After scalar extension to $K$, the map becomes multiplication by $1/2$ on $K$, which is injective.
+Therefore its kernel is torsion and zero, and the map is an isomorphism.
+
+The quotient $T/I\cong\mathbb{Z}[s]/(s^2+5,2,1+s)\cong\mathbb{F}_2$ has two elements, so $[T:I]=2$.
+Suppose that $I=(\alpha)$ for $\alpha=u+vs\in T$ with $u,v\in\mathbb{Z}$.
+Multiplication by $\alpha$ on the $\mathbb{Z}$-basis $\{1,s\}$ of $T$ has matrix $\begin{pmatrix}u&-5v\\ v&u\end{pmatrix}$ and determinant $u^2+5v^2$.
+Hence $u^2+5v^2=[T:I]=2$, which has no integer solution.
+Thus $I$ is not principal, and $I$ is not isomorphic to $T$ as a $T$-module.
+
+The dual basis of $I$ and the summand $T$ of $P=T\oplus I$ give a dual basis of $P$.
+Hence the evaluation map $\mu$ is bijective.
+Put $e=(1,0)\in P$ and $\pi(t,x)=t$.
+The map $t\mapsto(t\pi)\otimes e$ is inverse to $\nu\colon Q\otimes_S P\to T$.
+For $f\in Q$ and $p\in P$, the endomorphism $\varphi_p(x)=p\,\pi(x)$ of $P$ satisfies $f\otimes p=(f\cdot\varphi_p)\otimes e=(f(p)\pi)\otimes e$.
+The compatibility identities hold by evaluation:
+$\mu(p\otimes f)p'=p f(p')=p\,\nu(f\otimes p')$ and
+$(\nu(f\otimes p)g)(x)=f(p)g(x)=(f\,\mu(p\otimes g))(x)$.
+Thus $(S,T,P,Q)$ is a strict Morita context over $R$.
+
+Use the isomorphism $I\otimes_T I\cong T$ to define
+\[
+\Phi\colon P\otimes_T I\longrightarrow P,\qquad
+\Phi((t,x)\otimes z)=\left(\frac{xz}{2},\,tz\right).
+\]
+It is a $T$-module isomorphism: it exchanges $T\otimes_T I\cong I$ and $I\otimes_T I\cong T$.
+Define
+\[
+\sigma(\varphi)=\Phi\circ(\varphi\otimes\id_I)\circ\Phi^{-1}\qquad(\varphi\in S).
+\]
+Conjugation by the $T$-module isomorphism $\Phi$ makes $\sigma$ an $R$-algebra automorphism of $S$.
+Let $P_\sigma$ be $P$ with left action $\varphi\cdot_\sigma p=\sigma(\varphi)p$ and the usual right $T$-action.
+Then $L_\sigma\otimes_S P\cong P_\sigma$ via $x\otimes p\mapsto xp$, and $\Phi$ is an $(S,T)$-bimodule isomorphism $P\otimes_T I\cong P_\sigma$.
+Therefore
+\[
+Q\otimes_S L_\sigma\otimes_S P
+\cong Q\otimes_S P_\sigma
+\cong Q\otimes_S(P\otimes_T I)
+\cong(Q\otimes_S P)\otimes_T I
+\cong T\otimes_T I
+\cong I
+\]
+as $T$-bimodules.
+
+Let $\tau\in\Aut_R(T)$.
+The right $T$-module underlying $T_\tau$ is $T$, which is free of rank one.
+The $T$-module $I$ is not free, because an isomorphism $T\to I$ sends $1$ to a generator of $I$.
+Hence $T_\tau\not\cong I$ as $T$-modules, and so $Q\otimes_S L_\sigma\otimes_S P\not\cong T_\tau$ as $T$-bimodules.
+\end{proof}
+
+The next remark relates the construction of $\sigma$ to the Rosenberg--Zelinsky sequence \cite[Propositions~4.3 and 5.5]{BarmeierEtAl2010}.
+
+\begin{remark}\label{rem:twist-nonexistence-prior}
+The construction of $\sigma$ from the invertible module $I$ follows the pattern of the Rosenberg--Zelinsky sequence \cite[Propositions~4.3 and 5.5]{BarmeierEtAl2010}. % quote-ok: prior-art credit, not used in a proof
+That paper works over a field of characteristic zero with simple unit, so the ring $\mathbb{Z}[s]/(s^2+5)$ is not covered by its hypotheses.
+For a commutative ring $T$, an invertible $T$-bimodule is a twist of a rank-one projective module \cite[Proposition~3.5]{Yekutieli1999}; here $I$ is a non-free rank-one projective module. % quote-ok: prior-art credit, not used in a proof
+\end{remark}
+
 We now define inner twisted derivations and study them under the Morita equivalence.
 
 \begin{definition}[{\cite[p.~980]{ArgacAlbas2002}; \cite[pp.~1--2]{Chaudhuri2021}}]\label{def:inner}
@@ -1045,7 +1145,8 @@ Since $G(T)=G(k)\cong S$, we also have $\mathrm{Inn}_{\id,\id}(S,G(T))\cong k^3$
 On the other side, $\Der_k(k,k)=0$ and $\mathrm{Inn}_{\id,\id}(T,T)=0$.
 \end{proof}
 
-Morita invariance of ordinary derivations and of twisted Hochschild homology is known \cite[Theorem~3.1 and Corollary~3.2]{AlNofayeeNauman2011}, \cite{AdamykEtAl2022}.
+Morita invariance of ordinary derivations is known \cite[Theorem~3.1 and Corollary~3.2]{AlNofayeeNauman2011}.
+The same holds for twisted Hochschild homology \cite{AdamykEtAl2022}.
 The results above concern the two-parameter representing bimodule.
 Example~\ref{ex:morita-counter} shows that the extra hypothesis in Theorem~\ref{thm:morita} is needed.
 
@@ -1079,7 +1180,7 @@ A direct calculation gives $(\varphi\sigma\varphi^{-1})(x)=x+q$ for $\sigma(x)=x
 As $\varphi$ varies, $q$ runs over $k^\times$, so the conjugacy class is the set of translations $x\mapsto x+q$ with $q\in k^\times$.
 \end{proof}
 
-Rank-one results in the single-twist case are due to \cite[Theorem~2]{HartwigLarssonSilvestrov2006}, \cite[Theorem~2.2.1]{RichardSilvestrov2006}, and \cite[Theorem~2.6]{Larsson2014}.
+Rank-one results are due to \cite[Theorem~2]{HartwigLarssonSilvestrov2006} for two endomorphisms, \cite[Theorem~2.2.1]{RichardSilvestrov2006} for a single endomorphism, and \cite[Theorem~2.6]{Larsson2014}.
 Explicit formulas are in \cite[p.~17, Examples~1 and 6]{LeStumQuiros2018} and \cite[§3.1]{LarssonSilvestrov2005}.
 
 \begin{thebibliography}{99}
@@ -1098,6 +1199,9 @@ Arga\c{c}, N., Albas, E.: On generalized $(\sigma,\tau)$-derivations. Sib. Math.
 
 \bibitem[Arnlind and Ilwale(2024)]{ArnlindIlwale2024}
 Arnlind, J., Ilwale, K.: On the geometry of $(\sigma,\tau)$-algebras. Math. Res. Lett. \textbf{31}, 1263--1303 (2024).
+
+\bibitem[Barmeier et~al.(2010)]{BarmeierEtAl2010}
+Barmeier, T., Fuchs, J., Runkel, I., Schweigert, C.: On the Rosenberg--Zelinsky sequence in abelian monoidal categories. J. Reine Angew. Math. \textbf{2010}, 1--36 (2010). arXiv:0801.0157.
 
 \bibitem[Boudine and Zerra(2024)]{BoudineZerra2024}
 Boudine, B., Zerra, M.: On derivations over trivial extensions. Proyecciones \textbf{43}(2), 459--472 (2024).
@@ -1167,6 +1271,9 @@ Richard, L., Silvestrov, S.: Quasi-Lie structure of $\sigma$-derivations of $\ma
 
 \bibitem[Sierra(2009)]{Sierra2009}
 Sierra, S.J.: G-algebras, twistings, and equivalences of graded categories. arXiv:math/0608791v3 (2009).
+
+\bibitem[Yekutieli(1999)]{Yekutieli1999}
+Yekutieli, A.: Dualizing complexes, Morita equivalence and the derived Picard group of a ring. J. London Math. Soc. (2) \textbf{60}, 723--746 (1999).
 
 \bibitem[Zhang(1996)]{Zhang1996}
 Zhang, J.J.: Twisted graded algebras and equivalences of graded categories. Proc. London Math. Soc. (3) \textbf{72}, 281--311 (1996).

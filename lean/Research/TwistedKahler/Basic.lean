@@ -17,8 +17,8 @@ the twisted Kähler bimodule `Ω_{σ,τ}(S)`, the universal property,
 splitting, Yoneda classification, Morita transport and the polynomial
 example.
 
-Every declaration is proved except `morita_end_equiv`, whose remaining
-`sorry` is recorded in `ledger/projects/twisted-kahler/formalization-debt.md`.
+Every declaration is proved, including `morita_end_equiv` via the full
+faithfulness/Morita endomorphism equivalence `morita_end_algEquiv`.
 -/
 
 namespace Research.TwistedKahler
@@ -1149,6 +1149,1420 @@ theorem yoneda_classification (σ τ σ' τ' : S ≃ₐ[R] S) :
       (Omega (R := R) (S := S) σ' τ' →ₗ[SEnv R S]
         Omega (R := R) (S := S) σ τ)) :=
   ⟨yoneda_classification_equiv (R := R) (S := S) σ τ σ' τ'⟩
+
+/-! Auxiliary action lemmas -/
+
+lemma rightAct_neg {M : Type u} [AddCommGroup M] [Module (SEnv R S) M]
+    (m : M) (x : S) :
+    rightAct (R := R) (S := S) (-m) x = -rightAct (R := R) (S := S) m x := by
+  unfold rightAct
+  exact smul_neg _ _
+
+lemma leftAct_neg {M : Type u} [AddCommGroup M] [Module (SEnv R S) M]
+    (x : S) (m : M) :
+    leftAct (R := R) (S := S) x (-m) = -leftAct (R := R) (S := S) x m := by
+  unfold leftAct
+  exact smul_neg _ _
+
+section DerivationModules
+
+variable {M : Type u} [AddCommGroup M] [Module R M] [Module (SEnv R S) M]
+  [IsScalarTower R (SEnv R S) M]
+
+/-! Leibniz obligations for pointwise operations on twisted derivations -/
+
+lemma twDer_add_leibniz (σ τ : S ≃ₐ[R] S) (L₁ L₂ : S →ₗ[R] M)
+    (h₁ : ∀ x y : S, L₁ (x * y) =
+      rightAct (R := R) (S := S) (L₁ x) (τ y) + leftAct (R := R) (S := S) (σ x) (L₁ y))
+    (h₂ : ∀ x y : S, L₂ (x * y) =
+      rightAct (R := R) (S := S) (L₂ x) (τ y) + leftAct (R := R) (S := S) (σ x) (L₂ y)) :
+    ∀ x y : S, (L₁ + L₂) (x * y) =
+      rightAct (R := R) (S := S) ((L₁ + L₂) x) (τ y) +
+        leftAct (R := R) (S := S) (σ x) ((L₁ + L₂) y) := by
+  intro x y
+  simp only [LinearMap.add_apply]
+  rw [h₁ x y, h₂ x y, rightAct_add_first, leftAct_add]
+  abel
+
+lemma twDer_zero_leibniz (σ τ : S ≃ₐ[R] S) :
+    ∀ x y : S, (0 : S →ₗ[R] M) (x * y) =
+      rightAct (R := R) (S := S) ((0 : S →ₗ[R] M) x) (τ y) +
+        leftAct (R := R) (S := S) (σ x) ((0 : S →ₗ[R] M) y) := by
+  intro x y
+  simp only [LinearMap.zero_apply, rightAct_zero, leftAct_zero, add_zero]
+
+lemma twDer_neg_leibniz (σ τ : S ≃ₐ[R] S) (L : S →ₗ[R] M)
+    (h : ∀ x y : S, L (x * y) =
+      rightAct (R := R) (S := S) (L x) (τ y) + leftAct (R := R) (S := S) (σ x) (L y)) :
+    ∀ x y : S, (-L) (x * y) =
+      rightAct (R := R) (S := S) ((-L) x) (τ y) +
+        leftAct (R := R) (S := S) (σ x) ((-L) y) := by
+  intro x y
+  simp only [LinearMap.neg_apply]
+  rw [h x y, rightAct_neg, leftAct_neg, neg_add]
+
+lemma twDer_sub_leibniz (σ τ : S ≃ₐ[R] S) (L₁ L₂ : S →ₗ[R] M)
+    (h₁ : ∀ x y : S, L₁ (x * y) =
+      rightAct (R := R) (S := S) (L₁ x) (τ y) + leftAct (R := R) (S := S) (σ x) (L₁ y))
+    (h₂ : ∀ x y : S, L₂ (x * y) =
+      rightAct (R := R) (S := S) (L₂ x) (τ y) + leftAct (R := R) (S := S) (σ x) (L₂ y)) :
+    ∀ x y : S, (L₁ - L₂) (x * y) =
+      rightAct (R := R) (S := S) ((L₁ - L₂) x) (τ y) +
+        leftAct (R := R) (S := S) (σ x) ((L₁ - L₂) y) := by
+  intro x y
+  simp only [LinearMap.sub_apply]
+  rw [h₁ x y, h₂ x y, rightAct_sub_first, leftAct_sub]
+  abel
+
+lemma twDer_smul_leibniz (σ τ : S ≃ₐ[R] S) (r : R) (L : S →ₗ[R] M)
+    (h : ∀ x y : S, L (x * y) =
+      rightAct (R := R) (S := S) (L x) (τ y) + leftAct (R := R) (S := S) (σ x) (L y)) :
+    ∀ x y : S, (r • L) (x * y) =
+      rightAct (R := R) (S := S) ((r • L) x) (τ y) +
+        leftAct (R := R) (S := S) (σ x) ((r • L) y) := by
+  intro x y
+  simp only [LinearMap.smul_apply]
+  rw [h x y, smul_add, rightAct_smul_first, leftAct_smul_right]
+
+lemma twDer_nsmul_leibniz (σ τ : S ≃ₐ[R] S) (n : ℕ) (L : S →ₗ[R] M)
+    (h : ∀ x y : S, L (x * y) =
+      rightAct (R := R) (S := S) (L x) (τ y) + leftAct (R := R) (S := S) (σ x) (L y)) :
+    ∀ x y : S, (n • L) (x * y) =
+      rightAct (R := R) (S := S) ((n • L) x) (τ y) +
+        leftAct (R := R) (S := S) (σ x) ((n • L) y) := by
+  have hn : n • L = (n : R) • L := (Nat.cast_smul_eq_nsmul R n L).symm
+  rw [hn]
+  exact twDer_smul_leibniz σ τ (n : R) L h
+
+lemma twDer_zsmul_leibniz (σ τ : S ≃ₐ[R] S) (n : ℤ) (L : S →ₗ[R] M)
+    (h : ∀ x y : S, L (x * y) =
+      rightAct (R := R) (S := S) (L x) (τ y) + leftAct (R := R) (S := S) (σ x) (L y)) :
+    ∀ x y : S, (n • L) (x * y) =
+      rightAct (R := R) (S := S) ((n • L) x) (τ y) +
+        leftAct (R := R) (S := S) (σ x) ((n • L) y) := by
+  have hn : n • L = (n : R) • L := (Int.cast_smul_eq_zsmul R n L).symm
+  rw [hn]
+  exact twDer_smul_leibniz σ τ (n : R) L h
+
+noncomputable instance instAddCommGroupTwistedDerivation (σ τ : S ≃ₐ[R] S) :
+    AddCommGroup (TwistedDerivation (R := R) (S := S) σ τ M) :=
+  letI : Add (TwistedDerivation (R := R) (S := S) σ τ M) :=
+    ⟨fun D₁ D₂ =>
+      ⟨D₁.toLinearMap + D₂.toLinearMap,
+        twDer_add_leibniz (R := R) (S := S) σ τ D₁.toLinearMap D₂.toLinearMap
+          D₁.leibniz D₂.leibniz⟩⟩
+  letI : Zero (TwistedDerivation (R := R) (S := S) σ τ M) :=
+    ⟨⟨0, twDer_zero_leibniz (R := R) (S := S) σ τ⟩⟩
+  letI : SMul ℕ (TwistedDerivation (R := R) (S := S) σ τ M) :=
+    ⟨fun n D =>
+      ⟨n • D.toLinearMap,
+        twDer_nsmul_leibniz (R := R) (S := S) σ τ n D.toLinearMap D.leibniz⟩⟩
+  letI : Neg (TwistedDerivation (R := R) (S := S) σ τ M) :=
+    ⟨fun D =>
+      ⟨-D.toLinearMap,
+        twDer_neg_leibniz (R := R) (S := S) σ τ D.toLinearMap D.leibniz⟩⟩
+  letI : Sub (TwistedDerivation (R := R) (S := S) σ τ M) :=
+    ⟨fun D₁ D₂ =>
+      ⟨D₁.toLinearMap - D₂.toLinearMap,
+        twDer_sub_leibniz (R := R) (S := S) σ τ D₁.toLinearMap D₂.toLinearMap
+          D₁.leibniz D₂.leibniz⟩⟩
+  letI : SMul ℤ (TwistedDerivation (R := R) (S := S) σ τ M) :=
+    ⟨fun n D =>
+      ⟨n • D.toLinearMap,
+        twDer_zsmul_leibniz (R := R) (S := S) σ τ n D.toLinearMap D.leibniz⟩⟩
+  Function.Injective.addCommGroup
+    (fun D : TwistedDerivation (R := R) (S := S) σ τ M => D.toLinearMap)
+    (fun _ _ h => TwistedDerivation.ext_linearMap h)
+    rfl (fun _ _ => rfl) (fun _ => rfl) (fun _ _ => rfl) (fun _ _ => rfl) (fun _ _ => rfl)
+
+noncomputable instance instModuleTwistedDerivation (σ τ : S ≃ₐ[R] S) :
+    Module R (TwistedDerivation (R := R) (S := S) σ τ M) :=
+  letI : SMul R (TwistedDerivation (R := R) (S := S) σ τ M) :=
+    ⟨fun r D =>
+      ⟨r • D.toLinearMap,
+        twDer_smul_leibniz (R := R) (S := S) σ τ r D.toLinearMap D.leibniz⟩⟩
+  Function.Injective.module R
+    ({ toFun := fun D : TwistedDerivation (R := R) (S := S) σ τ M => D.toLinearMap
+       map_zero' := rfl
+       map_add' := fun _ _ => rfl } : TwistedDerivation (R := R) (S := S) σ τ M →+ (S →ₗ[R] M))
+    (fun _ _ h => TwistedDerivation.ext_linearMap h)
+    (fun _ _ => rfl)
+
+end DerivationModules
+
+/-! Pointwise `R`-module structure on generalized twisted derivations -/
+
+section GeneralizedDerivationModules
+
+variable {M : Type u} [AddCommGroup M] [Module R M] [Module (SEnv R S) M]
+  [IsScalarTower R (SEnv R S) M]
+
+lemma GeneralizedTwistedDerivation.defect_eq_neg_map_one (σ τ : S ≃ₐ[R] S)
+    (E : GeneralizedTwistedDerivation (R := R) (S := S) σ τ M) :
+    E.defect = -E.toLinearMap 1 := by
+  have h := E.leibniz 1 1
+  have hσ : σ (1 : S) = 1 := map_one σ
+  have hτ : τ (1 : S) = 1 := map_one τ
+  simp only [mul_one, hσ, hτ, leftAct_one, rightAct_one] at h
+  have h' : E.toLinearMap 1 + E.defect = 0 := by
+    have h2 : E.toLinearMap 1 + (E.toLinearMap 1 + E.defect) = E.toLinearMap 1 + 0 := by
+      rw [add_zero, ← add_assoc, ← h]
+    exact add_left_cancel h2
+  exact eq_neg_of_add_eq_zero_right h'
+
+lemma GeneralizedTwistedDerivation.ext_linearMap' {σ τ : S ≃ₐ[R] S}
+    {E₁ E₂ : GeneralizedTwistedDerivation (R := R) (S := S) σ τ M}
+    (h : E₁.toLinearMap = E₂.toLinearMap) : E₁ = E₂ := by
+  apply GeneralizedTwistedDerivation.ext_linearMap
+  · rw [GeneralizedTwistedDerivation.defect_eq_neg_map_one,
+      GeneralizedTwistedDerivation.defect_eq_neg_map_one, h]
+  · exact h
+
+lemma gder_add_leibniz (σ τ : S ≃ₐ[R] S) (L₁ L₂ : S →ₗ[R] M) (w₁ w₂ : M)
+    (h₁ : ∀ x y : S, L₁ (x * y) =
+      rightAct (R := R) (S := S) (L₁ x) (τ y) +
+        leftAct (R := R) (S := S) (σ x) (L₁ y) +
+        leftAct (R := R) (S := S) (σ x) (rightAct (R := R) (S := S) w₁ (τ y)))
+    (h₂ : ∀ x y : S, L₂ (x * y) =
+      rightAct (R := R) (S := S) (L₂ x) (τ y) +
+        leftAct (R := R) (S := S) (σ x) (L₂ y) +
+        leftAct (R := R) (S := S) (σ x) (rightAct (R := R) (S := S) w₂ (τ y))) :
+    ∀ x y : S, (L₁ + L₂) (x * y) =
+      rightAct (R := R) (S := S) ((L₁ + L₂) x) (τ y) +
+        leftAct (R := R) (S := S) (σ x) ((L₁ + L₂) y) +
+        leftAct (R := R) (S := S) (σ x)
+          (rightAct (R := R) (S := S) (w₁ + w₂) (τ y)) := by
+  intro x y
+  simp only [LinearMap.add_apply]
+  rw [h₁ x y, h₂ x y, rightAct_add_first, leftAct_add, rightAct_add_first, leftAct_add]
+  abel
+
+lemma gder_zero_leibniz (σ τ : S ≃ₐ[R] S) :
+    ∀ x y : S, (0 : S →ₗ[R] M) (x * y) =
+      rightAct (R := R) (S := S) ((0 : S →ₗ[R] M) x) (τ y) +
+        leftAct (R := R) (S := S) (σ x) ((0 : S →ₗ[R] M) y) +
+        leftAct (R := R) (S := S) (σ x)
+          (rightAct (R := R) (S := S) (0 : M) (τ y)) := by
+  intro x y
+  simp only [LinearMap.zero_apply, rightAct_zero, leftAct_zero, add_zero]
+
+lemma gder_neg_leibniz (σ τ : S ≃ₐ[R] S) (L : S →ₗ[R] M) (w : M)
+    (h : ∀ x y : S, L (x * y) =
+      rightAct (R := R) (S := S) (L x) (τ y) +
+        leftAct (R := R) (S := S) (σ x) (L y) +
+        leftAct (R := R) (S := S) (σ x) (rightAct (R := R) (S := S) w (τ y))) :
+    ∀ x y : S, (-L) (x * y) =
+      rightAct (R := R) (S := S) ((-L) x) (τ y) +
+        leftAct (R := R) (S := S) (σ x) ((-L) y) +
+        leftAct (R := R) (S := S) (σ x)
+          (rightAct (R := R) (S := S) (-w) (τ y)) := by
+  intro x y
+  simp only [LinearMap.neg_apply]
+  rw [h x y, rightAct_neg, leftAct_neg, rightAct_neg, leftAct_neg]
+  abel
+
+lemma gder_sub_leibniz (σ τ : S ≃ₐ[R] S) (L₁ L₂ : S →ₗ[R] M) (w₁ w₂ : M)
+    (h₁ : ∀ x y : S, L₁ (x * y) =
+      rightAct (R := R) (S := S) (L₁ x) (τ y) +
+        leftAct (R := R) (S := S) (σ x) (L₁ y) +
+        leftAct (R := R) (S := S) (σ x) (rightAct (R := R) (S := S) w₁ (τ y)))
+    (h₂ : ∀ x y : S, L₂ (x * y) =
+      rightAct (R := R) (S := S) (L₂ x) (τ y) +
+        leftAct (R := R) (S := S) (σ x) (L₂ y) +
+        leftAct (R := R) (S := S) (σ x) (rightAct (R := R) (S := S) w₂ (τ y))) :
+    ∀ x y : S, (L₁ - L₂) (x * y) =
+      rightAct (R := R) (S := S) ((L₁ - L₂) x) (τ y) +
+        leftAct (R := R) (S := S) (σ x) ((L₁ - L₂) y) +
+        leftAct (R := R) (S := S) (σ x)
+          (rightAct (R := R) (S := S) (w₁ - w₂) (τ y)) := by
+  intro x y
+  simp only [LinearMap.sub_apply]
+  rw [h₁ x y, h₂ x y, rightAct_sub_first, leftAct_sub, rightAct_sub_first, leftAct_sub]
+  abel
+
+lemma gder_smul_leibniz (σ τ : S ≃ₐ[R] S) (r : R) (L : S →ₗ[R] M) (w : M)
+    (h : ∀ x y : S, L (x * y) =
+      rightAct (R := R) (S := S) (L x) (τ y) +
+        leftAct (R := R) (S := S) (σ x) (L y) +
+        leftAct (R := R) (S := S) (σ x) (rightAct (R := R) (S := S) w (τ y))) :
+    ∀ x y : S, (r • L) (x * y) =
+      rightAct (R := R) (S := S) ((r • L) x) (τ y) +
+        leftAct (R := R) (S := S) (σ x) ((r • L) y) +
+        leftAct (R := R) (S := S) (σ x)
+          (rightAct (R := R) (S := S) (r • w) (τ y)) := by
+  intro x y
+  simp only [LinearMap.smul_apply]
+  rw [h x y, smul_add, smul_add, rightAct_smul_first, leftAct_smul_right,
+    rightAct_smul_first, leftAct_smul_right]
+
+lemma gder_nsmul_leibniz (σ τ : S ≃ₐ[R] S) (n : ℕ) (L : S →ₗ[R] M) (w : M)
+    (h : ∀ x y : S, L (x * y) =
+      rightAct (R := R) (S := S) (L x) (τ y) +
+        leftAct (R := R) (S := S) (σ x) (L y) +
+        leftAct (R := R) (S := S) (σ x) (rightAct (R := R) (S := S) w (τ y))) :
+    ∀ x y : S, (n • L) (x * y) =
+      rightAct (R := R) (S := S) ((n • L) x) (τ y) +
+        leftAct (R := R) (S := S) (σ x) ((n • L) y) +
+        leftAct (R := R) (S := S) (σ x)
+          (rightAct (R := R) (S := S) (n • w) (τ y)) := by
+  have hnL : n • L = (n : R) • L := (Nat.cast_smul_eq_nsmul R n L).symm
+  have hnw : n • w = (n : R) • w := (Nat.cast_smul_eq_nsmul R n w).symm
+  rw [hnL, hnw]
+  exact gder_smul_leibniz σ τ (n : R) L w h
+
+lemma gder_zsmul_leibniz (σ τ : S ≃ₐ[R] S) (n : ℤ) (L : S →ₗ[R] M) (w : M)
+    (h : ∀ x y : S, L (x * y) =
+      rightAct (R := R) (S := S) (L x) (τ y) +
+        leftAct (R := R) (S := S) (σ x) (L y) +
+        leftAct (R := R) (S := S) (σ x) (rightAct (R := R) (S := S) w (τ y))) :
+    ∀ x y : S, (n • L) (x * y) =
+      rightAct (R := R) (S := S) ((n • L) x) (τ y) +
+        leftAct (R := R) (S := S) (σ x) ((n • L) y) +
+        leftAct (R := R) (S := S) (σ x)
+          (rightAct (R := R) (S := S) (n • w) (τ y)) := by
+  have hnL : n • L = (n : R) • L := (Int.cast_smul_eq_zsmul R n L).symm
+  have hnw : n • w = (n : R) • w := (Int.cast_smul_eq_zsmul R n w).symm
+  rw [hnL, hnw]
+  exact gder_smul_leibniz σ τ (n : R) L w h
+
+noncomputable instance instAddCommGroupGeneralizedTwistedDerivation (σ τ : S ≃ₐ[R] S) :
+    AddCommGroup (GeneralizedTwistedDerivation (R := R) (S := S) σ τ M) :=
+  letI : Add (GeneralizedTwistedDerivation (R := R) (S := S) σ τ M) :=
+    ⟨fun E₁ E₂ =>
+      ⟨E₁.toLinearMap + E₂.toLinearMap, E₁.defect + E₂.defect,
+        gder_add_leibniz (R := R) (S := S) σ τ E₁.toLinearMap E₂.toLinearMap
+          E₁.defect E₂.defect E₁.leibniz E₂.leibniz⟩⟩
+  letI : Zero (GeneralizedTwistedDerivation (R := R) (S := S) σ τ M) :=
+    ⟨⟨0, 0, gder_zero_leibniz (R := R) (S := S) σ τ⟩⟩
+  letI : SMul ℕ (GeneralizedTwistedDerivation (R := R) (S := S) σ τ M) :=
+    ⟨fun n E =>
+      ⟨n • E.toLinearMap, n • E.defect,
+        gder_nsmul_leibniz (R := R) (S := S) σ τ n E.toLinearMap E.defect E.leibniz⟩⟩
+  letI : Neg (GeneralizedTwistedDerivation (R := R) (S := S) σ τ M) :=
+    ⟨fun E =>
+      ⟨-E.toLinearMap, -E.defect,
+        gder_neg_leibniz (R := R) (S := S) σ τ E.toLinearMap E.defect E.leibniz⟩⟩
+  letI : Sub (GeneralizedTwistedDerivation (R := R) (S := S) σ τ M) :=
+    ⟨fun E₁ E₂ =>
+      ⟨E₁.toLinearMap - E₂.toLinearMap, E₁.defect - E₂.defect,
+        gder_sub_leibniz (R := R) (S := S) σ τ E₁.toLinearMap E₂.toLinearMap
+          E₁.defect E₂.defect E₁.leibniz E₂.leibniz⟩⟩
+  letI : SMul ℤ (GeneralizedTwistedDerivation (R := R) (S := S) σ τ M) :=
+    ⟨fun n E =>
+      ⟨n • E.toLinearMap, n • E.defect,
+        gder_zsmul_leibniz (R := R) (S := S) σ τ n E.toLinearMap E.defect E.leibniz⟩⟩
+  Function.Injective.addCommGroup
+    (fun E : GeneralizedTwistedDerivation (R := R) (S := S) σ τ M => E.toLinearMap)
+    (fun _ _ h => GeneralizedTwistedDerivation.ext_linearMap' h)
+    rfl (fun _ _ => rfl) (fun _ => rfl) (fun _ _ => rfl) (fun _ _ => rfl) (fun _ _ => rfl)
+
+noncomputable instance instModuleGeneralizedTwistedDerivation (σ τ : S ≃ₐ[R] S) :
+    Module R (GeneralizedTwistedDerivation (R := R) (S := S) σ τ M) :=
+  letI : SMul R (GeneralizedTwistedDerivation (R := R) (S := S) σ τ M) :=
+    ⟨fun r E =>
+      ⟨r • E.toLinearMap, r • E.defect,
+        gder_smul_leibniz (R := R) (S := S) σ τ r E.toLinearMap E.defect E.leibniz⟩⟩
+  Function.Injective.module R
+    ({ toFun := fun E : GeneralizedTwistedDerivation (R := R) (S := S) σ τ M => E.toLinearMap
+       map_zero' := rfl
+       map_add' := fun _ _ => rfl } :
+      GeneralizedTwistedDerivation (R := R) (S := S) σ τ M →+ (S →ₗ[R] M))
+    (fun _ _ h => GeneralizedTwistedDerivation.ext_linearMap' h)
+    (fun _ _ => rfl)
+
+end GeneralizedDerivationModules
+
+/-! The functor of generalized twisted derivations -/
+
+/-- The functor `gDer_{σ,τ}(S, -)` on the category of left `S^e`-modules. -/
+noncomputable def gderFunctor (σ τ : S ≃ₐ[R] S) :
+    ModuleCat.{u} (SEnv R S) ⥤ Type u where
+  obj M := GeneralizedTwistedDerivation (R := R) (S := S) σ τ M
+  map {M N} f := TypeCat.ofHom fun
+      (E : GeneralizedTwistedDerivation (R := R) (S := S) σ τ M) =>
+    ({ toLinearMap := (f.hom.restrictScalars R).comp E.toLinearMap
+       defect := f.hom E.defect
+       leibniz := by
+         intro x y
+         have hE := E.leibniz x y
+         have hf_right : ∀ (m : M) (y : S),
+             f.hom (rightAct (R := R) (S := S) m y) =
+               rightAct (R := R) (S := S) (f.hom m) y := by
+           intro m y
+           unfold rightAct
+           exact f.hom.map_smul _ m
+         have hf_left : ∀ (x : S) (m : M),
+             f.hom (leftAct (R := R) (S := S) x m) =
+               leftAct (R := R) (S := S) x (f.hom m) := by
+           intro x m
+           unfold leftAct
+           exact f.hom.map_smul _ m
+         change f.hom (E.toLinearMap (x * y)) =
+           rightAct (R := R) (S := S) (f.hom (E.toLinearMap x)) (τ y) +
+             leftAct (R := R) (S := S) (σ x) (f.hom (E.toLinearMap y)) +
+             leftAct (R := R) (S := S) (σ x)
+               (rightAct (R := R) (S := S) (f.hom E.defect) (τ y))
+         rw [hE]
+         simp only [map_add, hf_left, hf_right] }
+      : GeneralizedTwistedDerivation (R := R) (S := S) σ τ N)
+  map_id := by
+    intro X
+    ext E
+    apply GeneralizedTwistedDerivation.ext_linearMap
+    · rfl
+    · ext x
+      rfl
+  map_comp := by
+    intro X Y Z f g
+    ext E
+    apply GeneralizedTwistedDerivation.ext_linearMap
+    · rfl
+    · ext x
+      rfl
+
+/-! Pointwise instances on the values of the derivation functors -/
+
+@[instance_reducible]
+noncomputable instance instAddCommGroupDerFunctorObj (σ τ : S ≃ₐ[R] S)
+    (M : ModuleCat.{u} (SEnv R S)) :
+    AddCommGroup ((derFunctor (R := R) (S := S) σ τ).obj M) :=
+  instAddCommGroupTwistedDerivation (R := R) (S := S) σ τ (M := (M : Type u))
+
+@[instance_reducible]
+noncomputable instance instModuleDerFunctorObj (σ τ : S ≃ₐ[R] S)
+    (M : ModuleCat.{u} (SEnv R S)) :
+    Module R ((derFunctor (R := R) (S := S) σ τ).obj M) :=
+  instModuleTwistedDerivation (R := R) (S := S) σ τ (M := (M : Type u))
+
+@[instance_reducible]
+noncomputable instance instAddCommGroupGderFunctorObj (σ τ : S ≃ₐ[R] S)
+    (M : ModuleCat.{u} (SEnv R S)) :
+    AddCommGroup ((gderFunctor (R := R) (S := S) σ τ).obj M) :=
+  instAddCommGroupGeneralizedTwistedDerivation (R := R) (S := S) σ τ (M := (M : Type u))
+
+@[instance_reducible]
+noncomputable instance instModuleGderFunctorObj (σ τ : S ≃ₐ[R] S)
+    (M : ModuleCat.{u} (SEnv R S)) :
+    Module R ((gderFunctor (R := R) (S := S) σ τ).obj M) :=
+  instModuleGeneralizedTwistedDerivation (R := R) (S := S) σ τ (M := (M : Type u))
+
+section FunctorMaps
+
+variable {M N : ModuleCat.{u} (SEnv R S)}
+
+lemma derFunctor_map_add (σ τ : S ≃ₐ[R] S) (f : M ⟶ N)
+    (D₁ D₂ : TwistedDerivation (R := R) (S := S) σ τ M) :
+    (derFunctor (R := R) (S := S) σ τ).map f (D₁ + D₂) =
+      (derFunctor (R := R) (S := S) σ τ).map f D₁ +
+        (derFunctor (R := R) (S := S) σ τ).map f D₂ := by
+  apply TwistedDerivation.ext_linearMap
+  ext x
+  change f.hom (D₁.toLinearMap x + D₂.toLinearMap x) =
+    f.hom (D₁.toLinearMap x) + f.hom (D₂.toLinearMap x)
+  exact f.hom.map_add _ _
+
+lemma derFunctor_map_zero (σ τ : S ≃ₐ[R] S) (f : M ⟶ N) :
+    (derFunctor (R := R) (S := S) σ τ).map f 0 = 0 := by
+  apply TwistedDerivation.ext_linearMap
+  ext x
+  change f.hom 0 = 0
+  exact f.hom.map_zero
+
+lemma derFunctor_map_neg (σ τ : S ≃ₐ[R] S) (f : M ⟶ N)
+    (D : TwistedDerivation (R := R) (S := S) σ τ M) :
+    (derFunctor (R := R) (S := S) σ τ).map f (-D) =
+      -(derFunctor (R := R) (S := S) σ τ).map f D := by
+  apply TwistedDerivation.ext_linearMap
+  ext x
+  change f.hom (-(D.toLinearMap x)) = -f.hom (D.toLinearMap x)
+  exact f.hom.map_neg _
+
+lemma derFunctor_map_sub (σ τ : S ≃ₐ[R] S) (f : M ⟶ N)
+    (D₁ D₂ : TwistedDerivation (R := R) (S := S) σ τ M) :
+    (derFunctor (R := R) (S := S) σ τ).map f (D₁ - D₂) =
+      (derFunctor (R := R) (S := S) σ τ).map f D₁ -
+        (derFunctor (R := R) (S := S) σ τ).map f D₂ := by
+  apply TwistedDerivation.ext_linearMap
+  ext x
+  change f.hom (D₁.toLinearMap x - D₂.toLinearMap x) =
+    f.hom (D₁.toLinearMap x) - f.hom (D₂.toLinearMap x)
+  exact f.hom.map_sub _ _
+
+lemma derFunctor_map_nsmul (σ τ : S ≃ₐ[R] S) (f : M ⟶ N) (n : ℕ)
+    (D : TwistedDerivation (R := R) (S := S) σ τ M) :
+    (derFunctor (R := R) (S := S) σ τ).map f (n • D) =
+      n • (derFunctor (R := R) (S := S) σ τ).map f D := by
+  apply TwistedDerivation.ext_linearMap
+  ext x
+  change f.hom (n • D.toLinearMap x) = n • f.hom (D.toLinearMap x)
+  rw [← Nat.cast_smul_eq_nsmul R n (D.toLinearMap x),
+    ← Nat.cast_smul_eq_nsmul R n (f.hom (D.toLinearMap x))]
+  exact (f.hom.restrictScalars R).map_smul (n : R) (D.toLinearMap x)
+
+lemma derFunctor_map_zsmul (σ τ : S ≃ₐ[R] S) (f : M ⟶ N) (n : ℤ)
+    (D : TwistedDerivation (R := R) (S := S) σ τ M) :
+    (derFunctor (R := R) (S := S) σ τ).map f (n • D) =
+      n • (derFunctor (R := R) (S := S) σ τ).map f D := by
+  apply TwistedDerivation.ext_linearMap
+  ext x
+  change f.hom (n • D.toLinearMap x) = n • f.hom (D.toLinearMap x)
+  rw [← Int.cast_smul_eq_zsmul R n (D.toLinearMap x),
+    ← Int.cast_smul_eq_zsmul R n (f.hom (D.toLinearMap x))]
+  exact (f.hom.restrictScalars R).map_smul (n : R) (D.toLinearMap x)
+
+lemma derFunctor_map_smul (σ τ : S ≃ₐ[R] S) (f : M ⟶ N) (r : R)
+    (D : TwistedDerivation (R := R) (S := S) σ τ M) :
+    (derFunctor (R := R) (S := S) σ τ).map f (r • D) =
+      r • (derFunctor (R := R) (S := S) σ τ).map f D := by
+  apply TwistedDerivation.ext_linearMap
+  ext x
+  change f.hom (r • D.toLinearMap x) = r • f.hom (D.toLinearMap x)
+  exact (f.hom.restrictScalars R).map_smul r (D.toLinearMap x)
+
+lemma gderFunctor_map_add (σ τ : S ≃ₐ[R] S) (f : M ⟶ N)
+    (E₁ E₂ : GeneralizedTwistedDerivation (R := R) (S := S) σ τ M) :
+    (gderFunctor (R := R) (S := S) σ τ).map f (E₁ + E₂) =
+      (gderFunctor (R := R) (S := S) σ τ).map f E₁ +
+        (gderFunctor (R := R) (S := S) σ τ).map f E₂ := by
+  apply GeneralizedTwistedDerivation.ext_linearMap
+  · change f.hom (E₁.defect + E₂.defect) = f.hom E₁.defect + f.hom E₂.defect
+    exact f.hom.map_add _ _
+  · ext x
+    change f.hom (E₁.toLinearMap x + E₂.toLinearMap x) =
+      f.hom (E₁.toLinearMap x) + f.hom (E₂.toLinearMap x)
+    exact f.hom.map_add _ _
+
+lemma gderFunctor_map_zero (σ τ : S ≃ₐ[R] S) (f : M ⟶ N) :
+    (gderFunctor (R := R) (S := S) σ τ).map f 0 = 0 := by
+  apply GeneralizedTwistedDerivation.ext_linearMap
+  · change f.hom 0 = 0
+    exact f.hom.map_zero
+  · ext x
+    change f.hom 0 = 0
+    exact f.hom.map_zero
+
+lemma gderFunctor_map_neg (σ τ : S ≃ₐ[R] S) (f : M ⟶ N)
+    (E : GeneralizedTwistedDerivation (R := R) (S := S) σ τ M) :
+    (gderFunctor (R := R) (S := S) σ τ).map f (-E) =
+      -(gderFunctor (R := R) (S := S) σ τ).map f E := by
+  apply GeneralizedTwistedDerivation.ext_linearMap
+  · change f.hom (-E.defect) = -f.hom E.defect
+    exact f.hom.map_neg _
+  · ext x
+    change f.hom (-E.toLinearMap x) = -f.hom (E.toLinearMap x)
+    exact f.hom.map_neg _
+
+lemma gderFunctor_map_sub (σ τ : S ≃ₐ[R] S) (f : M ⟶ N)
+    (E₁ E₂ : GeneralizedTwistedDerivation (R := R) (S := S) σ τ M) :
+    (gderFunctor (R := R) (S := S) σ τ).map f (E₁ - E₂) =
+      (gderFunctor (R := R) (S := S) σ τ).map f E₁ -
+        (gderFunctor (R := R) (S := S) σ τ).map f E₂ := by
+  apply GeneralizedTwistedDerivation.ext_linearMap
+  · change f.hom (E₁.defect - E₂.defect) = f.hom E₁.defect - f.hom E₂.defect
+    exact f.hom.map_sub _ _
+  · ext x
+    change f.hom (E₁.toLinearMap x - E₂.toLinearMap x) =
+      f.hom (E₁.toLinearMap x) - f.hom (E₂.toLinearMap x)
+    exact f.hom.map_sub _ _
+
+lemma gderFunctor_map_nsmul (σ τ : S ≃ₐ[R] S) (f : M ⟶ N) (n : ℕ)
+    (E : GeneralizedTwistedDerivation (R := R) (S := S) σ τ M) :
+    (gderFunctor (R := R) (S := S) σ τ).map f (n • E) =
+      n • (gderFunctor (R := R) (S := S) σ τ).map f E := by
+  apply GeneralizedTwistedDerivation.ext_linearMap
+  · change f.hom (n • E.defect) = n • f.hom E.defect
+    rw [← Nat.cast_smul_eq_nsmul R n E.defect,
+      ← Nat.cast_smul_eq_nsmul R n (f.hom E.defect)]
+    exact (f.hom.restrictScalars R).map_smul (n : R) E.defect
+  · ext x
+    change f.hom (n • E.toLinearMap x) = n • f.hom (E.toLinearMap x)
+    rw [← Nat.cast_smul_eq_nsmul R n (E.toLinearMap x),
+      ← Nat.cast_smul_eq_nsmul R n (f.hom (E.toLinearMap x))]
+    exact (f.hom.restrictScalars R).map_smul (n : R) (E.toLinearMap x)
+
+lemma gderFunctor_map_zsmul (σ τ : S ≃ₐ[R] S) (f : M ⟶ N) (n : ℤ)
+    (E : GeneralizedTwistedDerivation (R := R) (S := S) σ τ M) :
+    (gderFunctor (R := R) (S := S) σ τ).map f (n • E) =
+      n • (gderFunctor (R := R) (S := S) σ τ).map f E := by
+  apply GeneralizedTwistedDerivation.ext_linearMap
+  · change f.hom (n • E.defect) = n • f.hom E.defect
+    rw [← Int.cast_smul_eq_zsmul R n E.defect,
+      ← Int.cast_smul_eq_zsmul R n (f.hom E.defect)]
+    exact (f.hom.restrictScalars R).map_smul (n : R) E.defect
+  · ext x
+    change f.hom (n • E.toLinearMap x) = n • f.hom (E.toLinearMap x)
+    rw [← Int.cast_smul_eq_zsmul R n (E.toLinearMap x),
+      ← Int.cast_smul_eq_zsmul R n (f.hom (E.toLinearMap x))]
+    exact (f.hom.restrictScalars R).map_smul (n : R) (E.toLinearMap x)
+
+lemma gderFunctor_map_smul (σ τ : S ≃ₐ[R] S) (f : M ⟶ N) (r : R)
+    (E : GeneralizedTwistedDerivation (R := R) (S := S) σ τ M) :
+    (gderFunctor (R := R) (S := S) σ τ).map f (r • E) =
+      r • (gderFunctor (R := R) (S := S) σ τ).map f E := by
+  apply GeneralizedTwistedDerivation.ext_linearMap
+  · change f.hom (r • E.defect) = r • f.hom E.defect
+    exact (f.hom.restrictScalars R).map_smul r E.defect
+  · ext x
+    change f.hom (r • E.toLinearMap x) = r • f.hom (E.toLinearMap x)
+    exact (f.hom.restrictScalars R).map_smul r (E.toLinearMap x)
+
+end FunctorMaps
+
+/-! Pointwise `R`-module structures on natural transformations into the
+derivation functors -/
+
+section NatTransPointwise
+
+variable {F : ModuleCat.{u} (SEnv R S) ⥤ Type u}
+
+/-- Pointwise addition, negation, subtraction and `ℕ`/`ℤ`-scalar actions on
+natural transformations into a functor whose values are additive commutative groups,
+whenever the functor's maps are compatible with these operations. -/
+@[instance_reducible]
+noncomputable def natTransAddCommGroupOf
+    (G : ModuleCat.{u} (SEnv R S) ⥤ Type u)
+    [∀ X, AddCommGroup (G.obj X)]
+    (hadd : ∀ {X Y} (f : X ⟶ Y) (x y : G.obj X),
+      G.map f (x + y) = G.map f x + G.map f y)
+    (hzero : ∀ {X Y} (f : X ⟶ Y), G.map f 0 = 0)
+    (hneg : ∀ {X Y} (f : X ⟶ Y) (x : G.obj X),
+      G.map f (-x) = -G.map f x)
+    (hsub : ∀ {X Y} (f : X ⟶ Y) (x y : G.obj X),
+      G.map f (x - y) = G.map f x - G.map f y)
+    (hnsmul : ∀ {X Y} (f : X ⟶ Y) (n : ℕ) (x : G.obj X),
+      G.map f (n • x) = n • G.map f x)
+    (hzsmul : ∀ {X Y} (f : X ⟶ Y) (n : ℤ) (x : G.obj X),
+      G.map f (n • x) = n • G.map f x) :
+    AddCommGroup (NatTrans F G) :=
+  letI : Add (NatTrans F G) :=
+    ⟨fun α β =>
+      { app := fun X => TypeCat.ofHom fun x => α.app X x + β.app X x
+        naturality := by
+          intro X Y f
+          ext x
+          change α.app Y (F.map f x) + β.app Y (F.map f x) =
+            G.map f (α.app X x + β.app X x)
+          rw [hadd (X := X) (Y := Y) f, α.naturality_apply, β.naturality_apply] }⟩
+  letI : Zero (NatTrans F G) :=
+    ⟨{ app := fun X => TypeCat.ofHom fun _ => (0 : G.obj X)
+       naturality := by
+         intro X Y f
+         ext x
+         change (0 : G.obj Y) = G.map f 0
+         rw [hzero (X := X) (Y := Y) f] }⟩
+  letI : SMul ℕ (NatTrans F G) :=
+    ⟨fun n α =>
+      { app := fun X => TypeCat.ofHom fun x => n • α.app X x
+        naturality := by
+          intro X Y f
+          ext x
+          change n • α.app Y (F.map f x) = G.map f (n • α.app X x)
+          rw [hnsmul (X := X) (Y := Y) f, α.naturality_apply] }⟩
+  letI : Neg (NatTrans F G) :=
+    ⟨fun α =>
+      { app := fun X => TypeCat.ofHom fun x => -(α.app X x)
+        naturality := by
+          intro X Y f
+          ext x
+          change -(α.app Y (F.map f x)) = G.map f (-(α.app X x))
+          rw [hneg (X := X) (Y := Y) f, α.naturality_apply] }⟩
+  letI : Sub (NatTrans F G) :=
+    ⟨fun α β =>
+      { app := fun X => TypeCat.ofHom fun x => α.app X x - β.app X x
+        naturality := by
+          intro X Y f
+          ext x
+          change α.app Y (F.map f x) - β.app Y (F.map f x) =
+            G.map f (α.app X x - β.app X x)
+          rw [hsub (X := X) (Y := Y) f, α.naturality_apply, β.naturality_apply] }⟩
+  letI : SMul ℤ (NatTrans F G) :=
+    ⟨fun n α =>
+      { app := fun X => TypeCat.ofHom fun x => n • α.app X x
+        naturality := by
+          intro X Y f
+          ext x
+          change n • α.app Y (F.map f x) = G.map f (n • α.app X x)
+          rw [hzsmul (X := X) (Y := Y) f, α.naturality_apply] }⟩
+  Function.Injective.addCommGroup
+    (fun α : NatTrans F G => fun X x => α.app X x)
+    (fun α β h => NatTrans.ext (funext fun X => by
+      ext x
+      exact congrFun (congrFun h X) x))
+    rfl (fun _ _ => rfl) (fun _ => rfl) (fun _ _ => rfl) (fun _ _ => rfl) (fun _ _ => rfl)
+
+noncomputable instance instAddCommGroupNatTransDer (σ τ : S ≃ₐ[R] S)
+    (F : ModuleCat.{u} (SEnv R S) ⥤ Type u) :
+    AddCommGroup (NatTrans F (derFunctor (R := R) (S := S) σ τ)) :=
+  natTransAddCommGroupOf (R := R) (S := S) (F := F) (derFunctor (R := R) (S := S) σ τ)
+    (fun f x y => derFunctor_map_add (R := R) (S := S) σ τ f x y)
+    (fun f => derFunctor_map_zero (R := R) (S := S) σ τ f)
+    (fun f x => derFunctor_map_neg (R := R) (S := S) σ τ f x)
+    (fun f x y => derFunctor_map_sub (R := R) (S := S) σ τ f x y)
+    (fun f n x => derFunctor_map_nsmul (R := R) (S := S) σ τ f n x)
+    (fun f n x => derFunctor_map_zsmul (R := R) (S := S) σ τ f n x)
+
+noncomputable instance instAddCommGroupNatTransGder (σ τ : S ≃ₐ[R] S)
+    (F : ModuleCat.{u} (SEnv R S) ⥤ Type u) :
+    AddCommGroup (NatTrans F (gderFunctor (R := R) (S := S) σ τ)) :=
+  natTransAddCommGroupOf (R := R) (S := S) (F := F) (gderFunctor (R := R) (S := S) σ τ)
+    (fun f x y => gderFunctor_map_add (R := R) (S := S) σ τ f x y)
+    (fun f => gderFunctor_map_zero (R := R) (S := S) σ τ f)
+    (fun f x => gderFunctor_map_neg (R := R) (S := S) σ τ f x)
+    (fun f x y => gderFunctor_map_sub (R := R) (S := S) σ τ f x y)
+    (fun f n x => gderFunctor_map_nsmul (R := R) (S := S) σ τ f n x)
+    (fun f n x => gderFunctor_map_zsmul (R := R) (S := S) σ τ f n x)
+
+noncomputable instance instModuleNatTransDer (σ τ : S ≃ₐ[R] S)
+    (F : ModuleCat.{u} (SEnv R S) ⥤ Type u) :
+    Module R (NatTrans F (derFunctor (R := R) (S := S) σ τ)) :=
+  let G := derFunctor (R := R) (S := S) σ τ
+  letI : SMul R (NatTrans F G) :=
+    ⟨fun r α =>
+      { app := fun X => TypeCat.ofHom fun x => r • α.app X x
+        naturality := by
+          intro X Y f
+          ext x
+          change r • α.app Y (F.map f x) = G.map f (r • α.app X x)
+          rw [show G.map f (r • α.app X x) =
+              r • G.map f (α.app X x) from
+            derFunctor_map_smul (R := R) (S := S) σ τ f r (α.app X x)]
+          rw [α.naturality_apply] }⟩
+  Function.Injective.module R
+    ({ toFun := fun α : NatTrans F G => fun X x => α.app X x
+       map_zero' := rfl
+       map_add' := fun _ _ => rfl } : NatTrans F G →+ (∀ X, F.obj X → G.obj X))
+    (fun α β h => NatTrans.ext (funext fun X => by
+      ext x
+      exact congrFun (congrFun h X) x))
+    (fun _ _ => rfl)
+
+noncomputable instance instModuleNatTransGder (σ τ : S ≃ₐ[R] S)
+    (F : ModuleCat.{u} (SEnv R S) ⥤ Type u) :
+    Module R (NatTrans F (gderFunctor (R := R) (S := S) σ τ)) :=
+  let G := gderFunctor (R := R) (S := S) σ τ
+  letI : SMul R (NatTrans F G) :=
+    ⟨fun r α =>
+      { app := fun X => TypeCat.ofHom fun x => r • α.app X x
+        naturality := by
+          intro X Y f
+          ext x
+          change r • α.app Y (F.map f x) = G.map f (r • α.app X x)
+          rw [show G.map f (r • α.app X x) =
+              r • G.map f (α.app X x) from
+            gderFunctor_map_smul (R := R) (S := S) σ τ f r (α.app X x)]
+          rw [α.naturality_apply] }⟩
+  Function.Injective.module R
+    ({ toFun := fun α : NatTrans F G => fun X x => α.app X x
+       map_zero' := rfl
+       map_add' := fun _ _ => rfl } : NatTrans F G →+ (∀ X, F.obj X → G.obj X))
+    (fun α β h => NatTrans.ext (funext fun X => by
+      ext x
+      exact congrFun (congrFun h X) x))
+    (fun _ _ => rfl)
+
+/-- The additive structure on natural transformations into `derFunctor` is pointwise. -/
+@[simp] lemma natTransDer_add_app_apply (σ τ : S ≃ₐ[R] S)
+    {F : ModuleCat.{u} (SEnv R S) ⥤ Type u}
+    (α β : NatTrans F (derFunctor (R := R) (S := S) σ τ))
+    (X : ModuleCat.{u} (SEnv R S)) (x : F.obj X) :
+    ((α + β).app X) x = α.app X x + β.app X x := rfl
+
+/-- The scalar action on natural transformations into `derFunctor` is pointwise. -/
+@[simp] lemma natTransDer_smul_app_apply (σ τ : S ≃ₐ[R] S)
+    {F : ModuleCat.{u} (SEnv R S) ⥤ Type u}
+    (r : R) (α : NatTrans F (derFunctor (R := R) (S := S) σ τ))
+    (X : ModuleCat.{u} (SEnv R S)) (x : F.obj X) :
+    ((r • α).app X) x = r • α.app X x := rfl
+
+/-- The additive structure on natural transformations into `gderFunctor` is pointwise. -/
+@[simp] lemma natTransGder_add_app_apply (σ τ : S ≃ₐ[R] S)
+    {F : ModuleCat.{u} (SEnv R S) ⥤ Type u}
+    (α β : NatTrans F (gderFunctor (R := R) (S := S) σ τ))
+    (X : ModuleCat.{u} (SEnv R S)) (x : F.obj X) :
+    ((α + β).app X) x = α.app X x + β.app X x := rfl
+
+/-- The scalar action on natural transformations into `gderFunctor` is pointwise. -/
+@[simp] lemma natTransGder_smul_app_apply (σ τ : S ≃ₐ[R] S)
+    {F : ModuleCat.{u} (SEnv R S) ⥤ Type u}
+    (r : R) (α : NatTrans F (gderFunctor (R := R) (S := S) σ τ))
+    (X : ModuleCat.{u} (SEnv R S)) (x : F.obj X) :
+    ((r • α).app X) x = r • α.app X x := rfl
+
+end NatTransPointwise
+
+/-! `R`-linear versions of the universal property, evaluation at `1`, and the
+splitting equivalence -/
+
+section LinearEquivs
+
+variable {M : Type u} [AddCommGroup M] [Module R M] [Module (SEnv R S) M]
+  [IsScalarTower R (SEnv R S) M]
+
+noncomputable def homToDerLinearMap (σ τ : S ≃ₐ[R] S) :
+    (Omega (R := R) (S := S) σ τ →ₗ[SEnv R S] M) →ₗ[R]
+      TwistedDerivation (R := R) (S := S) σ τ M where
+  toFun := homToDer (R := R) (S := S) σ τ (M := M)
+  map_add' := by
+    intro f g
+    apply TwistedDerivation.ext_linearMap
+    ext x
+    rfl
+  map_smul' := by
+    intro r f
+    apply TwistedDerivation.ext_linearMap
+    ext x
+    rfl
+
+noncomputable def universalPropertyLinearEquiv (σ τ : S ≃ₐ[R] S) :
+    TwistedDerivation (R := R) (S := S) σ τ M ≃ₗ[R]
+      (Omega (R := R) (S := S) σ τ →ₗ[SEnv R S] M) :=
+  (LinearEquiv.ofBijective (homToDerLinearMap (R := R) (S := S) (M := M) σ τ)
+    (homToDer_bijective (R := R) (S := S) σ τ M)).symm
+
+lemma universalPropertyLinearEquiv_apply (σ τ : S ≃ₐ[R] S)
+    (D : TwistedDerivation (R := R) (S := S) σ τ M) :
+    universalPropertyLinearEquiv (R := R) (S := S) (M := M) σ τ D =
+      universalPropertyEquiv (R := R) (S := S) σ τ M D := by
+  apply (homToDer_bijective (R := R) (S := S) σ τ M).1
+  rw [homToDer_universalPropertyEquiv]
+  exact (LinearEquiv.ofBijective (homToDerLinearMap (R := R) (S := S) (M := M) σ τ)
+    (homToDer_bijective (R := R) (S := S) σ τ M)).apply_symm_apply D
+
+noncomputable def linearMapFromSEnvLinearEquiv :
+    (SEnv R S →ₗ[SEnv R S] M) ≃ₗ[R] M where
+  toFun f := f 1
+  invFun m :=
+    { toFun := fun a => a • m
+      map_add' := by
+        intro a b
+        exact add_smul a b m
+      map_smul' := by
+        intro a b
+        exact mul_smul a b m }
+  left_inv f := by
+    apply LinearMap.ext
+    intro a
+    change a • f 1 = f a
+    have h : a • (1 : SEnv R S) = a := by
+      rw [smul_eq_mul, mul_one]
+    rw [← f.map_smul a 1, h]
+  right_inv m := by
+    change (1 : SEnv R S) • m = m
+    exact one_smul (SEnv R S) m
+  map_add' := by
+    intro f g
+    rfl
+  map_smul' := by
+    intro r f
+    rfl
+
+noncomputable def splittingLinearMap (σ τ : S ≃ₐ[R] S) :
+    (TwistedDerivation (R := R) (S := S) σ τ M × M) →ₗ[R]
+      GeneralizedTwistedDerivation (R := R) (S := S) σ τ M where
+  toFun p := splittingMap (R := R) (S := S) σ τ (M := M) p
+  map_add' := by
+    intro p q
+    apply GeneralizedTwistedDerivation.ext_linearMap
+    · rfl
+    · ext x
+      change p.1.toLinearMap x + q.1.toLinearMap x -
+          rightAct (R := R) (S := S) (p.2 + q.2) (τ x) =
+        (p.1.toLinearMap x - rightAct (R := R) (S := S) p.2 (τ x)) +
+          (q.1.toLinearMap x - rightAct (R := R) (S := S) q.2 (τ x))
+      rw [rightAct_add_first]
+      abel
+  map_smul' := by
+    intro r p
+    apply GeneralizedTwistedDerivation.ext_linearMap
+    · rfl
+    · ext x
+      change r • p.1.toLinearMap x - rightAct (R := R) (S := S) (r • p.2) (τ x) =
+        r • (p.1.toLinearMap x - rightAct (R := R) (S := S) p.2 (τ x))
+      rw [rightAct_smul_first, smul_sub]
+
+noncomputable def splittingLinearEquiv (σ τ : S ≃ₐ[R] S) :
+    GeneralizedTwistedDerivation (R := R) (S := S) σ τ M ≃ₗ[R]
+      (TwistedDerivation (R := R) (S := S) σ τ M × M) :=
+  (LinearEquiv.ofBijective (splittingLinearMap (R := R) (S := S) (M := M) σ τ)
+    (splitting_bijective (R := R) (S := S) σ τ M)).symm
+
+noncomputable def gderLinearEquiv (σ τ : S ≃ₐ[R] S) :
+    GeneralizedTwistedDerivation (R := R) (S := S) σ τ M ≃ₗ[R]
+      ((Omega (R := R) (S := S) σ τ × SEnv R S) →ₗ[SEnv R S] M) :=
+  (splittingLinearEquiv (R := R) (S := S) (M := M) σ τ).trans
+    ((LinearEquiv.prodCongr (universalPropertyLinearEquiv (R := R) (S := S) (M := M) σ τ)
+        (linearMapFromSEnvLinearEquiv (R := R) (S := S) (M := M)).symm).trans
+      (LinearMap.coprodEquiv (R := SEnv R S) (S := R)
+        (M := Omega (R := R) (S := S) σ τ) (M₂ := SEnv R S) (M₃ := M)))
+
+end LinearEquivs
+
+/-! Naturality of the linear splitting and of the representation of generalized derivations -/
+
+section GderNaturality
+
+variable {M N : ModuleCat.{u} (SEnv R S)}
+
+lemma hom_map_rightAct (f : M ⟶ N) (m : M) (y : S) :
+    f.hom (rightAct (R := R) (S := S) m y) =
+      rightAct (R := R) (S := S) (f.hom m) y := by
+  unfold rightAct
+  exact f.hom.map_smul _ m
+
+lemma splittingLinearEquiv_defect (σ τ : S ≃ₐ[R] S)
+    (E : GeneralizedTwistedDerivation (R := R) (S := S) σ τ M) :
+    (splittingLinearEquiv (R := R) (S := S) (M := M) σ τ E).2 = E.defect := by
+  have h := (LinearEquiv.ofBijective
+    (splittingLinearMap (R := R) (S := S) (M := M) σ τ)
+    (splitting_bijective (R := R) (S := S) σ τ M)).apply_symm_apply E
+  have h2 := congrArg
+    (fun E' : GeneralizedTwistedDerivation (R := R) (S := S) σ τ M => E'.defect) h
+  exact h2
+
+lemma splittingLinearEquiv_fst_apply (σ τ : S ≃ₐ[R] S)
+    (E : GeneralizedTwistedDerivation (R := R) (S := S) σ τ M) (x : S) :
+    (splittingLinearEquiv (R := R) (S := S) (M := M) σ τ E).1.toLinearMap x =
+      E.toLinearMap x + rightAct (R := R) (S := S) E.defect (τ x) := by
+  have h := (LinearEquiv.ofBijective
+    (splittingLinearMap (R := R) (S := S) (M := M) σ τ)
+    (splitting_bijective (R := R) (S := S) σ τ M)).apply_symm_apply E
+  have h2 := congrArg
+    (fun E' : GeneralizedTwistedDerivation (R := R) (S := S) σ τ M =>
+      E'.toLinearMap x) h
+  change (splittingLinearEquiv (R := R) (S := S) (M := M) σ τ E).1.toLinearMap x -
+      rightAct (R := R) (S := S)
+        (splittingLinearEquiv (R := R) (S := S) (M := M) σ τ E).2 (τ x) =
+    E.toLinearMap x at h2
+  rw [splittingLinearEquiv_defect] at h2
+  have h3 := congrArg
+    (fun z : M => z + rightAct (R := R) (S := S) E.defect (τ x)) h2
+  simpa [sub_add_cancel] using h3
+
+lemma linearMapFromSEnvLinearEquiv_symm_apply
+    (m : M) (a : SEnv R S) :
+    (linearMapFromSEnvLinearEquiv (R := R) (S := S) (M := M)).symm m a = a • m := rfl
+
+lemma gderLinearEquiv_apply (σ τ : S ≃ₐ[R] S)
+    (E : GeneralizedTwistedDerivation (R := R) (S := S) σ τ M)
+    (ω : Omega (R := R) (S := S) σ τ) (a : SEnv R S) :
+    gderLinearEquiv (R := R) (S := S) (M := M) σ τ E (ω, a) =
+      universalPropertyEquiv (R := R) (S := S) σ τ M
+        (splittingLinearEquiv (R := R) (S := S) (M := M) σ τ E).1 ω + a • E.defect := by
+  unfold gderLinearEquiv
+  simp only [LinearEquiv.trans_apply, LinearEquiv.prodCongr_apply,
+    LinearMap.coprodEquiv_apply, LinearMap.coprod_apply,
+    universalPropertyLinearEquiv_apply, linearMapFromSEnvLinearEquiv_symm_apply,
+    splittingLinearEquiv_defect]
+
+lemma splittingLinearEquiv_naturality (σ τ : S ≃ₐ[R] S) (f : M ⟶ N)
+    (E : GeneralizedTwistedDerivation (R := R) (S := S) σ τ M) :
+    splittingLinearEquiv (R := R) (S := S) (M := N) σ τ
+        ((gderFunctor (R := R) (S := S) σ τ).map f E) =
+      ((derFunctor (R := R) (S := S) σ τ).map f
+          (splittingLinearEquiv (R := R) (S := S) (M := M) σ τ E).1,
+        f.hom (splittingLinearEquiv (R := R) (S := S) (M := M) σ τ E).2) := by
+  apply Prod.ext
+  · apply TwistedDerivation.ext_linearMap
+    ext x
+    rw [splittingLinearEquiv_fst_apply (R := R) (S := S) (M := N) σ τ
+      ((gderFunctor (R := R) (S := S) σ τ).map f E) x]
+    change f.hom (E.toLinearMap x) +
+        rightAct (R := R) (S := S) (f.hom E.defect) (τ x) =
+      f.hom ((splittingLinearEquiv (R := R) (S := S) (M := M) σ τ E).1.toLinearMap x)
+    rw [splittingLinearEquiv_fst_apply (R := R) (S := S) (M := M) σ τ E x]
+    rw [map_add, hom_map_rightAct]
+  · rw [splittingLinearEquiv_defect (R := R) (S := S) (M := N) σ τ
+      ((gderFunctor (R := R) (S := S) σ τ).map f E)]
+    change f.hom E.defect =
+      f.hom ((splittingLinearEquiv (R := R) (S := S) (M := M) σ τ E).2)
+    rw [splittingLinearEquiv_defect (R := R) (S := S) (M := M) σ τ E]
+
+lemma gderLinearEquiv_naturality (σ τ : S ≃ₐ[R] S) (f : M ⟶ N)
+    (E : GeneralizedTwistedDerivation (R := R) (S := S) σ τ M) :
+    gderLinearEquiv (R := R) (S := S) (M := N) σ τ
+        ((gderFunctor (R := R) (S := S) σ τ).map f E) =
+      f.hom.comp (gderLinearEquiv (R := R) (S := S) (M := M) σ τ E) := by
+  apply LinearMap.ext
+  intro p
+  obtain ⟨ω, a⟩ := p
+  have hnat := splittingLinearEquiv_naturality (R := R) (S := S) σ τ f E
+  have hfst : (splittingLinearEquiv (R := R) (S := S) (M := N) σ τ
+      ((gderFunctor (R := R) (S := S) σ τ).map f E)).1 =
+      (derFunctor (R := R) (S := S) σ τ).map f
+        (splittingLinearEquiv (R := R) (S := S) (M := M) σ τ E).1 :=
+    congrArg Prod.fst hnat
+  rw [gderLinearEquiv_apply (R := R) (S := S) (M := N) σ τ
+      ((gderFunctor (R := R) (S := S) σ τ).map f E) ω a]
+  rw [LinearMap.comp_apply]
+  rw [gderLinearEquiv_apply (R := R) (S := S) (M := M) σ τ E ω a]
+  rw [hfst]
+  have hdef : ((gderFunctor (R := R) (S := S) σ τ).map f E).defect =
+      f.hom E.defect := rfl
+  rw [hdef]
+  rw [universalPropertyEquiv_naturality (R := R) (S := S) σ τ f
+    (splittingLinearEquiv (R := R) (S := S) (M := M) σ τ E).1]
+  simp only [LinearMap.comp_apply]
+  rw [map_add, map_smul]
+
+noncomputable def gderFunctorIsoCoyoneda (σ τ : S ≃ₐ[R] S) :
+    gderFunctor (R := R) (S := S) σ τ ≅
+      CategoryTheory.coyoneda.obj
+        (Opposite.op (ModuleCat.of (SEnv R S)
+          (Omega (R := R) (S := S) σ τ × SEnv R S))) :=
+  NatIso.ofComponents
+    (fun M =>
+      (Equiv.trans (gderLinearEquiv (R := R) (S := S) (M := M) σ τ).toEquiv
+        (ModuleCat.homEquiv (R := SEnv R S)
+          (M := ModuleCat.of (SEnv R S)
+            (Omega (R := R) (S := S) σ τ × SEnv R S))
+          (N := M)).symm).toIso)
+    (by
+      intro M N f
+      ext E
+      apply ModuleCat.homEquiv.injective
+      exact gderLinearEquiv_naturality (R := R) (S := S) σ τ f E)
+
+end GderNaturality
+
+/-! Evaluation at universal elements and the four `R`-linear Yoneda classifications -/
+
+section EvaluationEquiv
+
+variable {P : ModuleCat.{u} (SEnv R S)}
+variable {F : ModuleCat.{u} (SEnv R S) ⥤ Type u}
+variable {G : ModuleCat.{u} (SEnv R S) ⥤ Type u}
+
+noncomputable def evalNatTransEquiv
+    (eF : F ≅ CategoryTheory.coyoneda.obj (Opposite.op P)) :
+    NatTrans F G ≃ G.obj P :=
+  (Equiv.trans
+    { toFun := fun α => eF.inv ≫ α
+      invFun := fun β => eF.hom ≫ β
+      left_inv := by
+        intro α
+        dsimp only
+        rw [← Category.assoc, Iso.hom_inv_id, Category.id_comp]
+      right_inv := by
+        intro β
+        dsimp only
+        rw [← Category.assoc, Iso.inv_hom_id, Category.id_comp] }
+    (CategoryTheory.coyonedaEquiv (X := P) (F := G)))
+
+lemma evalNatTransEquiv_apply
+    (eF : F ≅ CategoryTheory.coyoneda.obj (Opposite.op P)) (α : NatTrans F G) :
+    evalNatTransEquiv (P := P) (F := F) (G := G) eF α =
+      α.app P (eF.inv.app P (𝟙 P)) := by
+  change CategoryTheory.coyonedaEquiv (X := P) (F := G) (eF.inv ≫ α) = _
+  rw [CategoryTheory.coyonedaEquiv_apply]
+  rfl
+
+noncomputable def evalNatTransDerLinearMap (σ' τ' : S ≃ₐ[R] S)
+    (eF : F ≅ CategoryTheory.coyoneda.obj (Opposite.op P)) :
+    NatTrans F (derFunctor (R := R) (S := S) σ' τ') →ₗ[R]
+      (derFunctor (R := R) (S := S) σ' τ').obj P where
+  toFun α := α.app P (eF.inv.app P (𝟙 P))
+  map_add' := by
+    intro α β
+    rfl
+  map_smul' := by
+    intro r α
+    rfl
+
+lemma evalNatTransDerLinearMap_bijective (σ' τ' : S ≃ₐ[R] S)
+    (eF : F ≅ CategoryTheory.coyoneda.obj (Opposite.op P)) :
+    Function.Bijective
+      (evalNatTransDerLinearMap (R := R) (S := S) (P := P) (F := F) σ' τ' eF) := by
+  have hfun : ⇑(evalNatTransDerLinearMap (R := R) (S := S) (P := P) (F := F) σ' τ' eF) =
+      evalNatTransEquiv (P := P) (F := F)
+        (G := derFunctor (R := R) (S := S) σ' τ') eF := by
+    funext α
+    exact (evalNatTransEquiv_apply (P := P) (F := F)
+      (G := derFunctor (R := R) (S := S) σ' τ') eF α).symm
+  rw [hfun]
+  exact (evalNatTransEquiv (P := P) (F := F)
+    (G := derFunctor (R := R) (S := S) σ' τ') eF).bijective
+
+noncomputable def evalNatTransDerLinearEquiv (σ' τ' : S ≃ₐ[R] S)
+    (eF : F ≅ CategoryTheory.coyoneda.obj (Opposite.op P)) :
+    NatTrans F (derFunctor (R := R) (S := S) σ' τ') ≃ₗ[R]
+      (derFunctor (R := R) (S := S) σ' τ').obj P :=
+  LinearEquiv.ofBijective
+    (evalNatTransDerLinearMap (R := R) (S := S) (P := P) (F := F) σ' τ' eF)
+    (evalNatTransDerLinearMap_bijective (R := R) (S := S) (P := P) (F := F) σ' τ' eF)
+
+noncomputable def evalNatTransGderLinearMap (σ' τ' : S ≃ₐ[R] S)
+    (eF : F ≅ CategoryTheory.coyoneda.obj (Opposite.op P)) :
+    NatTrans F (gderFunctor (R := R) (S := S) σ' τ') →ₗ[R]
+      (gderFunctor (R := R) (S := S) σ' τ').obj P where
+  toFun α := α.app P (eF.inv.app P (𝟙 P))
+  map_add' := by
+    intro α β
+    rfl
+  map_smul' := by
+    intro r α
+    rfl
+
+lemma evalNatTransGderLinearMap_bijective (σ' τ' : S ≃ₐ[R] S)
+    (eF : F ≅ CategoryTheory.coyoneda.obj (Opposite.op P)) :
+    Function.Bijective
+      (evalNatTransGderLinearMap (R := R) (S := S) (P := P) (F := F) σ' τ' eF) := by
+  have hfun : ⇑(evalNatTransGderLinearMap (R := R) (S := S) (P := P) (F := F) σ' τ' eF) =
+      evalNatTransEquiv (P := P) (F := F)
+        (G := gderFunctor (R := R) (S := S) σ' τ') eF := by
+    funext α
+    exact (evalNatTransEquiv_apply (P := P) (F := F)
+      (G := gderFunctor (R := R) (S := S) σ' τ') eF α).symm
+  rw [hfun]
+  exact (evalNatTransEquiv (P := P) (F := F)
+    (G := gderFunctor (R := R) (S := S) σ' τ') eF).bijective
+
+noncomputable def evalNatTransGderLinearEquiv (σ' τ' : S ≃ₐ[R] S)
+    (eF : F ≅ CategoryTheory.coyoneda.obj (Opposite.op P)) :
+    NatTrans F (gderFunctor (R := R) (S := S) σ' τ') ≃ₗ[R]
+      (gderFunctor (R := R) (S := S) σ' τ').obj P :=
+  LinearEquiv.ofBijective
+    (evalNatTransGderLinearMap (R := R) (S := S) (P := P) (F := F) σ' τ' eF)
+    (evalNatTransGderLinearMap_bijective (R := R) (S := S) (P := P) (F := F) σ' τ' eF)
+
+end EvaluationEquiv
+
+section YonedaDisplays
+
+/-- The `R`-linear universal property of `Ω_{σ,τ}(S)` for a bundled module `P`. -/
+noncomputable def derFunctorObjLinearEquiv (σ τ : S ≃ₐ[R] S)
+    (P : ModuleCat.{u} (SEnv R S)) :
+    (derFunctor (R := R) (S := S) σ τ).obj P ≃ₗ[R]
+      (Omega (R := R) (S := S) σ τ →ₗ[SEnv R S] P) := by
+  dsimp only [derFunctor]
+  exact universalPropertyLinearEquiv (R := R) (S := S) (M := (P : Type u)) σ τ
+
+/-- The `R`-linear representation `gDer_{σ,τ}(S,-) ≅ Hom_{S^e}(Ω_{σ,τ} × S^e, -)` for a
+bundled module `P`. -/
+noncomputable def gderFunctorObjLinearEquiv (σ τ : S ≃ₐ[R] S)
+    (P : ModuleCat.{u} (SEnv R S)) :
+    (gderFunctor (R := R) (S := S) σ τ).obj P ≃ₗ[R]
+      ((Omega (R := R) (S := S) σ τ × SEnv R S) →ₗ[SEnv R S] P) := by
+  dsimp only [gderFunctor]
+  exact gderLinearEquiv (R := R) (S := S) (M := (P : Type u)) σ τ
+
+/-- The two `R`-module structures on `Ω_{σ,τ}(S) × S^e` (the one induced by the
+`S^e`-action via `algebraMap` and the product `R`-module structure) agree. -/
+lemma algebraMap_smul_prod_eq (σ τ : S ≃ₐ[R] S) (r : R)
+    (x : Omega (R := R) (S := S) σ τ × SEnv R S) :
+    (algebraMap R (SEnv R S) r) • x = r • x := by
+  rcases x with ⟨ω, a⟩
+  apply Prod.ext
+  · change (algebraMap R (SEnv R S) r) • ω = r • ω
+    rfl
+  · change (algebraMap R (SEnv R S) r) • a = r • a
+    rw [Algebra.smul_def]
+    rfl
+
+lemma moduleCatModuleR_eq_prod (σ τ : S ≃ₐ[R] S) :
+    (Module.compHom (Omega (R := R) (S := S) σ τ × SEnv R S)
+        (algebraMap R (SEnv R S)) :
+        Module R (Omega (R := R) (S := S) σ τ × SEnv R S)) =
+      (inferInstance : Module R (Omega (R := R) (S := S) σ τ × SEnv R S)) := by
+  apply Module.ext'
+  intro r x
+  exact algebraMap_smul_prod_eq (R := R) (S := S) σ τ r x
+
+/-- The `R`-linear Yoneda classification for two ordinary twisted derivation functors. -/
+noncomputable def yoneda_classification_RLinearEquiv (σ τ σ' τ' : S ≃ₐ[R] S) :
+    NatTrans (derFunctor (R := R) (S := S) σ τ)
+        (derFunctor (R := R) (S := S) σ' τ') ≃ₗ[R]
+      (Omega (R := R) (S := S) σ' τ' →ₗ[SEnv R S]
+        Omega (R := R) (S := S) σ τ) :=
+  (evalNatTransDerLinearEquiv (R := R) (S := S)
+      (P := ModuleCat.of (SEnv R S) (Omega (R := R) (S := S) σ τ))
+      (F := derFunctor (R := R) (S := S) σ τ) σ' τ'
+      (derFunctorIsoCoyoneda (R := R) (S := S) σ τ)).trans
+    (derFunctorObjLinearEquiv (R := R) (S := S) σ' τ'
+      (ModuleCat.of (SEnv R S) (Omega (R := R) (S := S) σ τ)))
+
+/-- The `R`-linear Yoneda classification for two generalized derivation functors. -/
+noncomputable def yoneda_classification_gder_RLinearEquiv (σ τ σ' τ' : S ≃ₐ[R] S) :
+    NatTrans (gderFunctor (R := R) (S := S) σ τ)
+        (gderFunctor (R := R) (S := S) σ' τ') ≃ₗ[R]
+      ((Omega (R := R) (S := S) σ' τ' × SEnv R S) →ₗ[SEnv R S]
+        (Omega (R := R) (S := S) σ τ × SEnv R S)) := by
+  let e := (evalNatTransGderLinearEquiv (R := R) (S := S)
+      (P := ModuleCat.of (SEnv R S) (Omega (R := R) (S := S) σ τ × SEnv R S))
+      (F := gderFunctor (R := R) (S := S) σ τ) σ' τ'
+      (gderFunctorIsoCoyoneda (R := R) (S := S) σ τ)).trans
+    (gderFunctorObjLinearEquiv (R := R) (S := S) σ' τ'
+      (ModuleCat.of (SEnv R S) (Omega (R := R) (S := S) σ τ × SEnv R S)))
+  dsimp only [ModuleCat.of] at e ⊢
+  convert e using 3
+  exact (moduleCatModuleR_eq_prod (R := R) (S := S) σ τ).symm
+
+/-- Mixed `R`-linear Yoneda classification: ordinary source, generalized target. -/
+noncomputable def yoneda_classification_der_gder_RLinearEquiv (σ τ σ' τ' : S ≃ₐ[R] S) :
+    NatTrans (derFunctor (R := R) (S := S) σ τ)
+        (gderFunctor (R := R) (S := S) σ' τ') ≃ₗ[R]
+      ((Omega (R := R) (S := S) σ' τ' × SEnv R S) →ₗ[SEnv R S]
+        Omega (R := R) (S := S) σ τ) :=
+  (evalNatTransGderLinearEquiv (R := R) (S := S)
+      (P := ModuleCat.of (SEnv R S) (Omega (R := R) (S := S) σ τ))
+      (F := derFunctor (R := R) (S := S) σ τ) σ' τ'
+      (derFunctorIsoCoyoneda (R := R) (S := S) σ τ)).trans
+    (gderFunctorObjLinearEquiv (R := R) (S := S) σ' τ'
+      (ModuleCat.of (SEnv R S) (Omega (R := R) (S := S) σ τ)))
+
+/-- Mixed `R`-linear Yoneda classification: generalized source, ordinary target. -/
+noncomputable def yoneda_classification_gder_der_RLinearEquiv (σ τ σ' τ' : S ≃ₐ[R] S) :
+    NatTrans (gderFunctor (R := R) (S := S) σ τ)
+        (derFunctor (R := R) (S := S) σ' τ') ≃ₗ[R]
+      (Omega (R := R) (S := S) σ' τ' →ₗ[SEnv R S]
+        (Omega (R := R) (S := S) σ τ × SEnv R S)) := by
+  let e := (evalNatTransDerLinearEquiv (R := R) (S := S)
+      (P := ModuleCat.of (SEnv R S) (Omega (R := R) (S := S) σ τ × SEnv R S))
+      (F := gderFunctor (R := R) (S := S) σ τ) σ' τ'
+      (gderFunctorIsoCoyoneda (R := R) (S := S) σ τ)).trans
+    (derFunctorObjLinearEquiv (R := R) (S := S) σ' τ'
+      (ModuleCat.of (SEnv R S) (Omega (R := R) (S := S) σ τ × SEnv R S)))
+  dsimp only [ModuleCat.of] at e ⊢
+  convert e using 3
+  exact (moduleCatModuleR_eq_prod (R := R) (S := S) σ τ).symm
+
+/-- **(a)** `R`-linear Yoneda classification for ordinary twisted derivations. -/
+theorem yoneda_classification_RLinear (σ τ σ' τ' : S ≃ₐ[R] S) :
+    Nonempty (NatTrans (derFunctor (R := R) (S := S) σ τ)
+        (derFunctor (R := R) (S := S) σ' τ') ≃ₗ[R]
+      (Omega (R := R) (S := S) σ' τ' →ₗ[SEnv R S]
+        Omega (R := R) (S := S) σ τ)) :=
+  ⟨yoneda_classification_RLinearEquiv (R := R) (S := S) σ τ σ' τ'⟩
+
+/-- **(b)** `R`-linear Yoneda classification for generalized twisted derivations. -/
+theorem yoneda_classification_gder_RLinear (σ τ σ' τ' : S ≃ₐ[R] S) :
+    Nonempty (NatTrans (gderFunctor (R := R) (S := S) σ τ)
+        (gderFunctor (R := R) (S := S) σ' τ') ≃ₗ[R]
+      ((Omega (R := R) (S := S) σ' τ' × SEnv R S) →ₗ[SEnv R S]
+        (Omega (R := R) (S := S) σ τ × SEnv R S))) :=
+  ⟨yoneda_classification_gder_RLinearEquiv (R := R) (S := S) σ τ σ' τ'⟩
+
+/-- **(c)** `R`-linear Yoneda classification, ordinary source and generalized target. -/
+theorem yoneda_classification_der_gder_RLinear (σ τ σ' τ' : S ≃ₐ[R] S) :
+    Nonempty (NatTrans (derFunctor (R := R) (S := S) σ τ)
+        (gderFunctor (R := R) (S := S) σ' τ') ≃ₗ[R]
+      ((Omega (R := R) (S := S) σ' τ' × SEnv R S) →ₗ[SEnv R S]
+        Omega (R := R) (S := S) σ τ)) :=
+  ⟨yoneda_classification_der_gder_RLinearEquiv (R := R) (S := S) σ τ σ' τ'⟩
+
+/-- **(d)** `R`-linear Yoneda classification, generalized source and ordinary target. -/
+theorem yoneda_classification_gder_der_RLinear (σ τ σ' τ' : S ≃ₐ[R] S) :
+    Nonempty (NatTrans (gderFunctor (R := R) (S := S) σ τ)
+        (derFunctor (R := R) (S := S) σ' τ') ≃ₗ[R]
+      (Omega (R := R) (S := S) σ' τ' →ₗ[SEnv R S]
+        (Omega (R := R) (S := S) σ τ × SEnv R S))) :=
+  ⟨yoneda_classification_gder_der_RLinearEquiv (R := R) (S := S) σ τ σ' τ'⟩
+
+end YonedaDisplays
+
+/-! The non-groupoid statement: the inclusion of ordinary derivations into generalized
+derivations is not an isomorphism when `S` is nontrivial. -/
+
+section NonGroupoid
+
+/-- The natural inclusion of ordinary twisted derivations into generalized twisted
+derivations, with zero defect. -/
+noncomputable def derInclusion (σ τ : S ≃ₐ[R] S) :
+    derFunctor (R := R) (S := S) σ τ ⟶ gderFunctor (R := R) (S := S) σ τ where
+  app M := TypeCat.ofHom fun
+      (D : TwistedDerivation (R := R) (S := S) σ τ M) =>
+    ({ toLinearMap := D.toLinearMap
+       defect := 0
+       leibniz := by
+         intro x y
+         rw [D.leibniz x y, rightAct_zero, leftAct_zero, add_zero] } :
+      GeneralizedTwistedDerivation (R := R) (S := S) σ τ M)
+  naturality := by
+    intro M N f
+    ext D
+    simp only [types_comp_apply, TypeCat.Fun.toFun_apply, ConcreteCategory.hom_ofHom]
+    apply GeneralizedTwistedDerivation.ext_linearMap
+    · change (0 : N) = f.hom 0
+      exact (f.hom.map_zero).symm
+    · ext x
+      rfl
+
+/-- The splitting map for a bundled module `P`, using the `ModuleCat` instances on `P`. -/
+noncomputable def splittingMapCat (σ τ : S ≃ₐ[R] S) (P : ModuleCat.{u} (SEnv R S)) :
+    (TwistedDerivation (R := R) (S := S) σ τ P × P) →
+      GeneralizedTwistedDerivation (R := R) (S := S) σ τ P :=
+  splittingMap (R := R) (S := S) σ τ (M := (P : Type u))
+
+lemma splittingMapCat_defect (σ τ : S ≃ₐ[R] S) (P : ModuleCat.{u} (SEnv R S))
+    (p : TwistedDerivation (R := R) (S := S) σ τ P × P) :
+    (splittingMapCat (R := R) (S := S) σ τ P p).defect = p.2 := rfl
+
+lemma gder_defect_congr (σ τ : S ≃ₐ[R] S) (P : ModuleCat.{u} (SEnv R S))
+    {E₁ E₂ : (gderFunctor (R := R) (S := S) σ τ).obj P} (h : E₁ = E₂) :
+    E₁.defect = E₂.defect := by rw [h]
+
+lemma derInclusion_app_defect (σ τ : S ≃ₐ[R] S) (P : ModuleCat.{u} (SEnv R S))
+    (D : TwistedDerivation (R := R) (S := S) σ τ P) :
+    ((derInclusion σ τ).app P D).defect = 0 := rfl
+
+/-- The retraction block: a counit `S^e → S` showing `1 ≠ 0` in `S^e` for nontrivial `S`. -/
+noncomputable def mulBil : S →ₗ[R] Sᵐᵒᵖ →ₗ[R] S where
+  toFun a :=
+    { toFun := fun b => a * b.unop
+      map_add' := by
+        intro b c
+        simp [mul_add]
+      map_smul' := by
+        intro r b
+        show a * (r • b).unop = r • (a * b.unop)
+        rw [MulOpposite.unop_smul, Algebra.smul_def, Algebra.smul_def, ← mul_assoc,
+          ← mul_assoc, ← Algebra.commutes r a] }
+  map_add' := by
+    intro a a'
+    ext b
+    simp [add_mul]
+  map_smul' := by
+    intro r a
+    ext b
+    show (r • a) * b.unop = r • (a * b.unop)
+    rw [Algebra.smul_def, Algebra.smul_def, ← mul_assoc]
+
+noncomputable def senvCounit : SEnv R S →ₗ[R] S := TensorProduct.lift mulBil
+
+lemma senvCounit_one : senvCounit (1 : SEnv R S) = 1 := by
+  show mulBil (R := R) (S := S) (1 : S) (1 : Sᵐᵒᵖ) = 1
+  show (1 : S) * (1 : Sᵐᵒᵖ).unop = 1
+  exact (one_mul _).trans rfl
+
+lemma senv_one_ne_zero [Nontrivial S] : (1 : SEnv R S) ≠ 0 := by
+  intro h
+  have h1 : (1 : S) = 0 := by
+    rw [← senvCounit_one (R := R) (S := S), h]
+    rfl
+  exact zero_ne_one h1.symm
+
+/-- **The non-groupoid statement (Theorem 3.1 / `thm:yoneda`).** For nontrivial `S`,
+the natural inclusion `Der_{σ,τ}(S,-) → gDer_{σ,τ}(S,-)` is not an isomorphism. -/
+theorem yoneda_not_groupoid (σ τ : S ≃ₐ[R] S) (hS : Nontrivial S) :
+    ¬ CategoryTheory.IsIso (derInclusion σ τ) := by
+  intro hIso
+  let M : ModuleCat.{u} (SEnv R S) := ModuleCat.of (SEnv R S) (SEnv R S)
+  let D₀ : (gderFunctor (R := R) (S := S) σ τ).obj M := by
+    dsimp only [gderFunctor]
+    exact splittingMapCat (R := R) (S := S) σ τ M (0, (1 : SEnv R S))
+  have hsurj : D₀ = (derInclusion σ τ).app M
+      ((CategoryTheory.inv (derInclusion σ τ)).app M D₀) := by
+    have hcomp := congrArg
+      (fun (η : gderFunctor (R := R) (S := S) σ τ ⟶ gderFunctor (R := R) (S := S) σ τ) =>
+        η.app M D₀)
+      (CategoryTheory.IsIso.inv_hom_id (derInclusion σ τ))
+    simpa using hcomp.symm
+  set D : (derFunctor (R := R) (S := S) σ τ).obj M :=
+    (CategoryTheory.inv (derInclusion σ τ)).app M D₀
+  have hEq : splittingMapCat (R := R) (S := S) σ τ M (0, (1 : SEnv R S)) =
+      (derInclusion σ τ).app M D := by
+    rw [← hsurj]
+    rfl
+  have hdef := gder_defect_congr (R := R) (S := S) σ τ M hEq
+  have h1 := splittingMapCat_defect (R := R) (S := S) σ τ M (0, (1 : SEnv R S))
+  have h0 := derInclusion_app_defect (R := R) (S := S) σ τ M D
+  exact senv_one_ne_zero (R := R) (S := S) (h1.symm.trans (hdef.trans h0))
+
+end NonGroupoid
+
+section NonGroupoidBoundary
+
+/-- If `S` is the zero ring (a subsingleton), then `S^e` is a subsingleton. -/
+lemma subsingleton_senv_of_subsingleton [Subsingleton S] : Subsingleton (SEnv R S) := by
+  have hzero : ∀ x : SEnv R S, x = 0 := by
+    intro x
+    induction x using TensorProduct.inductionOn with
+    | tmul a b =>
+      rw [Subsingleton.elim a 0, Subsingleton.elim b 0, TensorProduct.tmul_zero]
+    | add z w ihz ihw => rw [ihz, ihw, add_zero]
+  exact ⟨fun x y => (hzero x).trans (hzero y).symm⟩
+
+/-- If `S` is the zero ring, every left `S^e`-module is a subsingleton. -/
+lemma subsingleton_moduleCat_of_subsingleton [Subsingleton S]
+    (M : ModuleCat.{u} (SEnv R S)) : Subsingleton M := by
+  haveI h1 : Subsingleton (SEnv R S) := subsingleton_senv_of_subsingleton
+  have hs : (1 : SEnv R S) = 0 := Subsingleton.elim _ _
+  constructor
+  intro m n
+  have hm : m = 0 := by
+    calc m = (1 : SEnv R S) • m := (one_smul _ _).symm
+      _ = (0 : SEnv R S) • m := by rw [hs]
+      _ = 0 := zero_smul _ _
+  have hn : n = 0 := by
+    calc n = (1 : SEnv R S) • n := (one_smul _ _).symm
+      _ = (0 : SEnv R S) • n := by rw [hs]
+      _ = 0 := zero_smul _ _
+  rw [hm, hn]
+
+lemma subsingleton_twistedDerivation_of_subsingleton [Subsingleton S]
+    (σ τ : S ≃ₐ[R] S) (M : ModuleCat.{u} (SEnv R S)) :
+    Subsingleton (TwistedDerivation (R := R) (S := S) σ τ M) := by
+  haveI := subsingleton_moduleCat_of_subsingleton (R := R) (S := S) M
+  constructor
+  intro D₁ D₂
+  apply TwistedDerivation.ext_linearMap
+  ext x
+  exact Subsingleton.elim _ _
+
+lemma subsingleton_generalizedTwistedDerivation_of_subsingleton [Subsingleton S]
+    (σ τ : S ≃ₐ[R] S) (M : ModuleCat.{u} (SEnv R S)) :
+    Subsingleton (GeneralizedTwistedDerivation (R := R) (S := S) σ τ M) := by
+  haveI := subsingleton_moduleCat_of_subsingleton (R := R) (S := S) M
+  constructor
+  intro E₁ E₂
+  apply GeneralizedTwistedDerivation.ext_linearMap
+  · exact Subsingleton.elim _ _
+  · ext x
+    exact Subsingleton.elim _ _
+
+/-- The inverse of `derInclusion` in the zero-ring case. -/
+noncomputable def derInclusionInvOfSubsingleton [Subsingleton S] (σ τ : S ≃ₐ[R] S) :
+    gderFunctor (R := R) (S := S) σ τ ⟶ derFunctor (R := R) (S := S) σ τ where
+  app M := TypeCat.ofHom fun _ => (0 : (derFunctor (R := R) (S := S) σ τ).obj M)
+  naturality := by
+    intro M N f
+    ext x
+    haveI h : Subsingleton ((derFunctor (R := R) (S := S) σ τ).obj N) :=
+      subsingleton_twistedDerivation_of_subsingleton (R := R) (S := S) σ τ N
+    exact Subsingleton.elim _ _
+
+/-- **Refutation boundary.** For `S = 0` (a subsingleton), `derInclusion` is an isomorphism,
+so the hypothesis `Nontrivial S` in `yoneda_not_groupoid` cannot be dropped. -/
+theorem derInclusion_isIso_of_subsingleton [Subsingleton S] (σ τ : S ≃ₐ[R] S) :
+    CategoryTheory.IsIso (derInclusion (R := R) (S := S) σ τ) := by
+  let inv := derInclusionInvOfSubsingleton (R := R) (S := S) σ τ
+  refine ⟨inv, ?_, ?_⟩
+  · ext M x
+    haveI h : Subsingleton ((derFunctor (R := R) (S := S) σ τ).obj M) :=
+      subsingleton_twistedDerivation_of_subsingleton (R := R) (S := S) σ τ M
+    exact Subsingleton.elim _ _
+  · ext M x
+    haveI h : Subsingleton ((gderFunctor (R := R) (S := S) σ τ).obj M) :=
+      subsingleton_generalizedTwistedDerivation_of_subsingleton (R := R) (S := S) σ τ M
+    exact Subsingleton.elim _ _
+
+end NonGroupoidBoundary
+
+/-- **Exact boundary for the non-groupoid claim (`thm:yoneda`, last clause).**
+The inclusion `Der_{σ,τ}(S,-) → gDer_{σ,τ}(S,-)` is a natural isomorphism if and
+only if `S` is the zero ring.  Together with `yoneda_not_groupoid` this says that
+the hypothesis `S ≠ 0` is not merely sufficient but necessary: the full
+subcategory `𝒟` of the functor category fails to be a groupoid exactly when
+`S ≠ 0`, via this concrete morphism. -/
+theorem derInclusion_isIso_iff (σ τ : S ≃ₐ[R] S) :
+    CategoryTheory.IsIso (derInclusion (R := R) (S := S) σ τ) ↔ Subsingleton S := by
+  constructor
+  · intro h
+    by_contra hsub
+    exact yoneda_not_groupoid (R := R) (S := S) σ τ
+      (not_subsingleton_iff_nontrivial.mp hsub) h
+  · intro hsub
+    exact derInclusion_isIso_of_subsingleton (R := R) (S := S) σ τ
+
 
 end Yoneda
 
@@ -2454,11 +3868,2895 @@ theorem morita_transport (P Q : Type u)
       (N := Omega (R := R) (S := T) τ (AlgEquiv.refl : T ≃ₐ[R] T))
       (P := N) e)
 
+/-! ### Strict Morita pairings as `R`-linear equivalences -/
+
+/-- `balancedTensorMap` sends sums in the balanced tensor product to sums. -/
+lemma balancedTensorMap_add (A : Type u) [Ring A] [Algebra R A]
+    {M N B : Type u} [AddCommGroup M] [Module R M] [Module Aᵐᵒᵖ M]
+    [AddCommGroup N] [Module R N] [Module A N]
+    [AddCommGroup B] [Module R B]
+    (f : M →ₗ[R] N →ₗ[R] B)
+    (hbal : ∀ (m : M) (a : A) (n : N),
+      f (MulOpposite.op a • m) n = f m (a • n))
+    (x y : balancedTensor (R := R) A M N) :
+    balancedTensorMap (R := R) A f hbal (x + y) =
+      balancedTensorMap (R := R) A f hbal x + balancedTensorMap (R := R) A f hbal y := by
+  induction x using Quotient.inductionOn' with
+  | h z =>
+    induction y using Quotient.inductionOn' with
+    | h w =>
+      change balancedTensorMap (R := R) A f hbal
+          (balMk (R := R) A M N z + balMk (R := R) A M N w) =
+        balancedTensorMap (R := R) A f hbal (balMk (R := R) A M N z) +
+          balancedTensorMap (R := R) A f hbal (balMk (R := R) A M N w)
+      rw [← balMk_add]
+      change TensorProduct.lift f (z + w) =
+        TensorProduct.lift f z + TensorProduct.lift f w
+      rw [map_add]
+
+/-- `balancedTensorMap` sends `R`-scalar multiples in the balanced tensor product
+to `R`-scalar multiples. -/
+lemma balancedTensorMap_smul (A : Type u) [Ring A] [Algebra R A]
+    {M N B : Type u} [AddCommGroup M] [Module R M] [Module Aᵐᵒᵖ M]
+    [AddCommGroup N] [Module R N] [Module A N]
+    [AddCommGroup B] [Module R B]
+    (f : M →ₗ[R] N →ₗ[R] B)
+    (hbal : ∀ (m : M) (a : A) (n : N),
+      f (MulOpposite.op a • m) n = f m (a • n))
+    (r : R) (x : balancedTensor (R := R) A M N) :
+    balancedTensorMap (R := R) A f hbal (r • x) =
+      r • balancedTensorMap (R := R) A f hbal x := by
+  induction x using Quotient.inductionOn' with
+  | h z =>
+    change balancedTensorMap (R := R) A f hbal (r • balMk (R := R) A M N z) =
+      r • balancedTensorMap (R := R) A f hbal (balMk (R := R) A M N z)
+    rw [balancedTensor_smulR_mk]
+    change TensorProduct.lift f (r • z) = r • TensorProduct.lift f z
+    rw [map_smul]
+
+/-- The `R`-linear map `M ⊗_A N → B` induced by an `A`-balanced `R`-bilinear
+pairing. -/
+noncomputable def balancedTensorMapLinearMap (A : Type u) [Ring A] [Algebra R A]
+    {M N B : Type u} [AddCommGroup M] [Module R M] [Module Aᵐᵒᵖ M]
+    [AddCommGroup N] [Module R N] [Module A N]
+    [AddCommGroup B] [Module R B]
+    (f : M →ₗ[R] N →ₗ[R] B)
+    (hbal : ∀ (m : M) (a : A) (n : N),
+      f (MulOpposite.op a • m) n = f m (a • n)) :
+    balancedTensor (R := R) A M N →ₗ[R] B where
+  toFun := balancedTensorMap (R := R) A f hbal
+  map_add' := balancedTensorMap_add (R := R) A f hbal
+  map_smul' := balancedTensorMap_smul (R := R) A f hbal
+
+/-- The strict Morita pairing `P ⊗_T Q → S` is an `R`-linear equivalence. -/
+theorem pairPS_linearEquiv (P Q : Type u) [AddCommGroup P] [Module S P] [Module Tᵐᵒᵖ P]
+    [Module R P] [SMulCommClass S Tᵐᵒᵖ P] [IsScalarTower R S P] [IsScalarTower R Tᵐᵒᵖ P]
+    [AddCommGroup Q] [Module T Q] [Module Sᵐᵒᵖ Q] [Module R Q]
+    [SMulCommClass T Sᵐᵒᵖ Q] [IsScalarTower R T Q] [IsScalarTower R Sᵐᵒᵖ Q]
+    (C : MoritaContext (R := R) (S := S) (T := T) P Q) :
+    Nonempty (balancedTensor (R := R) (A := T) (M := P) (N := Q) ≃ₗ[R] S) := by
+  let f : balancedTensor (R := R) (A := T) (M := P) (N := Q) →ₗ[R] S :=
+    balancedTensorMapLinearMap (R := R) (A := T) (M := P) (N := Q) (B := S)
+      C.pairPS C.pairPS_balanced
+  exact ⟨LinearEquiv.ofBijective f C.pairPS_strict⟩
+
+/-- The strict Morita pairing `Q ⊗_S P → T` is an `R`-linear equivalence. -/
+theorem pairQP_linearEquiv (P Q : Type u) [AddCommGroup P] [Module S P] [Module Tᵐᵒᵖ P]
+    [Module R P] [SMulCommClass S Tᵐᵒᵖ P] [IsScalarTower R S P] [IsScalarTower R Tᵐᵒᵖ P]
+    [AddCommGroup Q] [Module T Q] [Module Sᵐᵒᵖ Q] [Module R Q]
+    [SMulCommClass T Sᵐᵒᵖ Q] [IsScalarTower R T Q] [IsScalarTower R Sᵐᵒᵖ Q]
+    (C : MoritaContext (R := R) (S := S) (T := T) P Q) :
+    Nonempty (balancedTensor (R := R) (A := S) (M := Q) (N := P) ≃ₗ[R] T) := by
+  let f : balancedTensor (R := R) (A := S) (M := Q) (N := P) →ₗ[R] T :=
+    balancedTensorMapLinearMap (R := R) (A := S) (M := Q) (N := P) (B := T)
+      C.pairQP C.pairQP_balanced
+  exact ⟨LinearEquiv.ofBijective f C.pairQP_strict⟩
+
+/-! ### Helper API for the sandwich endomorphism -/
+
+/-- `balMk` respects the defining balancing relation of the balanced tensor product. -/
+lemma balMk_balance {A M N : Type u} [Ring A] [Algebra R A]
+    [AddCommGroup M] [Module R M] [Module Aᵐᵒᵖ M]
+    [AddCommGroup N] [Module R N] [Module A N]
+    (m : M) (a : A) (n : N) :
+    balMk (R := R) A M N ((MulOpposite.op a • m) ⊗ₜ[R] n) =
+      balMk (R := R) A M N (m ⊗ₜ[R] (a • n)) := by
+  apply Quotient.sound'
+  apply (mem_bal_leftRel_iff A M N _ _).mpr
+  exact Submodule.subset_span ⟨(m, n, a), rfl⟩
+
+/-- Induction principle for a balanced tensor product: it suffices to check
+simple tensors and closure under addition. -/
+lemma balancedTensor_induction {A M N : Type u} [Ring A] [Algebra R A]
+    [AddCommGroup M] [Module R M] [Module Aᵐᵒᵖ M]
+    [AddCommGroup N] [Module R N] [Module A N]
+    {P : balancedTensor (R := R) A M N → Prop}
+    (tmul : ∀ (m : M) (n : N), P (balMk (R := R) A M N (m ⊗ₜ[R] n)))
+    (add : ∀ x y, P x → P y → P (x + y)) : ∀ x, P x := by
+  intro x
+  induction x using Quotient.inductionOn' with
+  | h z =>
+    induction z using TensorProduct.inductionOn with
+    | tmul m n => exact tmul m n
+    | add z w ihz ihw =>
+      change P (balMk (R := R) A M N (z + w))
+      rw [balMk_add]
+      exact add _ _ ihz ihw
+
+/-- Two additive maps out of a balanced tensor product which agree on simple
+tensors are equal. -/
+lemma balancedTensor_ext {A M N B : Type u} [Ring A] [Algebra R A]
+    [AddCommGroup M] [Module R M] [Module Aᵐᵒᵖ M]
+    [AddCommGroup N] [Module R N] [Module A N]
+    [AddCommGroup B]
+    {f g : balancedTensor (R := R) A M N → B}
+    (hf : ∀ x y, f (x + y) = f x + f y)
+    (hg : ∀ x y, g (x + y) = g x + g y)
+    (h : ∀ (m : M) (n : N),
+      f (balMk (R := R) A M N (m ⊗ₜ[R] n)) =
+        g (balMk (R := R) A M N (m ⊗ₜ[R] n))) :
+    f = g := by
+  funext x
+  refine balancedTensor_induction (P := fun x => f x = g x) ?_ ?_ x
+  · exact h
+  · intro x y hx hy
+    rw [hf, hg, hx, hy]
+
+/-- Two `R`-linear maps out of a balanced tensor product which agree on simple
+tensors are equal. -/
+lemma balancedTensor_linearMap_ext {A M N B : Type u} [Ring A] [Algebra R A]
+    [AddCommGroup M] [Module R M] [Module Aᵐᵒᵖ M]
+    [AddCommGroup N] [Module R N] [Module A N]
+    [AddCommGroup B] [Module R B]
+    {f g : balancedTensor (R := R) A M N →ₗ[R] B}
+    (h : ∀ (m : M) (n : N),
+      f (balMk (R := R) A M N (m ⊗ₜ[R] n)) =
+        g (balMk (R := R) A M N (m ⊗ₜ[R] n))) :
+    f = g := by
+  apply LinearMap.ext
+  intro x
+  exact congrFun (balancedTensor_ext
+    (fun x y => map_add f x y) (fun x y => map_add g x y) h) x
+
+/-- The balanced tensor universal map, packaged as an `R`-linear map. -/
+noncomputable def balancedTensorLift {A M N B : Type u} [Ring A] [Algebra R A]
+    [AddCommGroup M] [Module R M] [Module Aᵐᵒᵖ M]
+    [AddCommGroup N] [Module R N] [Module A N]
+    [AddCommGroup B] [Module R B]
+    (f : M →ₗ[R] N →ₗ[R] B)
+    (hbal : ∀ (m : M) (a : A) (n : N),
+      f (MulOpposite.op a • m) n = f m (a • n)) :
+    balancedTensor (R := R) A M N →ₗ[R] B where
+  toFun := balancedTensorMap (A := A) f hbal
+  map_add' x y := by
+    induction x using Quotient.inductionOn' with
+    | h x =>
+      induction y using Quotient.inductionOn' with
+      | h y =>
+        change TensorProduct.lift f (x + y) =
+          TensorProduct.lift f x + TensorProduct.lift f y
+        exact map_add (TensorProduct.lift f) x y
+  map_smul' r x := by
+    induction x using Quotient.inductionOn' with
+    | h x =>
+      change TensorProduct.lift f (r • x) = r • TensorProduct.lift f x
+      exact map_smul (TensorProduct.lift f) r x
+
+@[simp] lemma balancedTensorLift_balMk_tmul {A M N B : Type u} [Ring A] [Algebra R A]
+    [AddCommGroup M] [Module R M] [Module Aᵐᵒᵖ M]
+    [AddCommGroup N] [Module R N] [Module A N]
+    [AddCommGroup B] [Module R B]
+    (f : M →ₗ[R] N →ₗ[R] B)
+    (hbal : ∀ (m : M) (a : A) (n : N),
+      f (MulOpposite.op a • m) n = f m (a • n)) (m : M) (n : N) :
+    balancedTensorLift (A := A) f hbal
+        (balMk (R := R) A M N (m ⊗ₜ[R] n)) = f m n := rfl
+
+/-- Computation of the right `B`-action on a simple tensor of a balanced tensor
+product. -/
+lemma balancedTensorSMulRight_tmulS {A B M N : Type u} [Ring A] [Algebra R A]
+    [Ring B] [AddCommGroup M] [Module R M] [Module Aᵐᵒᵖ M]
+    [AddCommGroup N] [Module R N] [Module A N] [Module B N]
+    [SMulCommClass A B N] [Algebra R B] [SMulCommClass R B N]
+    (b : B) (m : M) (n : N) :
+    balancedTensorSMulRight (R := R) (A := A) (B := B) (M := M) (N := N) b
+        (balMk (R := R) A M N (m ⊗ₜ[R] n)) =
+      balMk (R := R) A M N (m ⊗ₜ[R] (b • n)) := by
+  apply congrArg (balMk (R := R) A M N)
+  let e := (TensorProduct.comm R M N).toAddEquiv
+  change e.symm (b • e (m ⊗ₜ[R] n)) = m ⊗ₜ[R] (b • n)
+  rw [show e (m ⊗ₜ[R] n) = n ⊗ₜ[R] m from TensorProduct.comm_tmul R M N m n,
+    TensorProduct.smul_tmul']
+  rw [← show e (m ⊗ₜ[R] (b • n)) = (b • n) ⊗ₜ[R] m from
+    TensorProduct.comm_tmul R M N m (b • n), e.symm_apply_apply]
+
+
+/-- The action of an `S^e`-linear endomorphism of `Ω_σ(S)` on the inner
+balanced tensor `Ω_σ(S) ⊗_S P`. -/
+noncomputable def sandwichInnerMap
+    (P : Type u) [AddCommGroup P] [Module S P] [Module R P]
+    (σ : S ≃ₐ[R] S)
+    (φ : Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S) →ₗ[SEnv R S]
+        Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) :
+    balancedTensor (R := R) (A := S)
+      (Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) P →ₗ[R]
+      balancedTensor (R := R) (A := S)
+        (Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) P :=
+  balancedTensorLift
+    (A := S) (M := Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) (N := P)
+    (B := balancedTensor (R := R) (A := S)
+      (Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) P)
+    (LinearMap.mk₂ R
+      (fun (x : Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) (p : P) =>
+        balMk (R := R) (A := S)
+          (M := Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) (N := P)
+          (φ x ⊗ₜ[R] p))
+      (by
+        intro x₁ x₂ p
+        change balMk (R := R) (A := S)
+          (M := Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) (N := P)
+          (φ (x₁ + x₂) ⊗ₜ[R] p) =
+        balMk (R := R) (A := S)
+          (M := Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) (N := P)
+          (φ x₁ ⊗ₜ[R] p) +
+        balMk (R := R) (A := S)
+          (M := Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) (N := P)
+          (φ x₂ ⊗ₜ[R] p)
+        rw [map_add, TensorProduct.add_tmul, balMk_add])
+      (by
+        intro r x p
+        change balMk (R := R) (A := S)
+          (M := Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) (N := P)
+          (φ (r • x) ⊗ₜ[R] p) =
+        r • balMk (R := R) (A := S)
+          (M := Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) (N := P)
+          (φ x ⊗ₜ[R] p)
+        rw [φ.map_smul_of_tower r x, balancedTensor_smulR_mk]
+        exact congrArg (balMk (R := R) (A := S)
+          (M := Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) (N := P))
+          (TensorProduct.smul_tmul' r (φ x) p))
+      (by
+        intro x p₁ p₂
+        change balMk (R := R) (A := S)
+          (M := Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) (N := P)
+          (φ x ⊗ₜ[R] (p₁ + p₂)) =
+        balMk (R := R) (A := S)
+          (M := Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) (N := P)
+          (φ x ⊗ₜ[R] p₁) +
+        balMk (R := R) (A := S)
+          (M := Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) (N := P)
+          (φ x ⊗ₜ[R] p₂)
+        rw [TensorProduct.tmul_add, balMk_add])
+      (by
+        intro r x p
+        change balMk (R := R) (A := S)
+          (M := Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) (N := P)
+          (φ x ⊗ₜ[R] (r • p)) =
+        r • balMk (R := R) (A := S)
+          (M := Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) (N := P)
+          (φ x ⊗ₜ[R] p)
+        rw [balancedTensor_smulR_mk]
+        exact congrArg (balMk (R := R) (A := S)
+          (M := Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) (N := P))
+          (TensorProduct.tmul_smul r (φ x) p)))
+    (by
+      intro x a p
+      change balMk (R := R) (A := S)
+        (M := Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) (N := P)
+        (φ (MulOpposite.op a • x) ⊗ₜ[R] p) =
+      balMk (R := R) (A := S)
+        (M := Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) (N := P)
+        (φ x ⊗ₜ[R] (a • p))
+      have hφ : φ (MulOpposite.op a • x) = MulOpposite.op a • φ x := by
+        change φ (((1 : S) ⊗ₜ[R] MulOpposite.op a) • x) =
+          ((1 : S) ⊗ₜ[R] MulOpposite.op a) • φ x
+        exact φ.map_smul _ _
+      rw [hφ]
+      exact balMk_balance (R := R) (A := S)
+        (M := Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) (N := P)
+        (φ x) a p)
+
+lemma sandwichInnerMap_balMk_tmul
+    (P : Type u) [AddCommGroup P] [Module S P] [Module R P]
+    (σ : S ≃ₐ[R] S)
+    (φ : Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S) →ₗ[SEnv R S]
+        Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S))
+    (x : Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) (p : P) :
+    sandwichInnerMap P σ φ
+        (balMk (R := R) (A := S)
+          (M := Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) (N := P)
+          (x ⊗ₜ[R] p)) =
+      balMk (R := R) (A := S)
+        (M := Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) (N := P)
+        (φ x ⊗ₜ[R] p) := rfl
+
+/-- `sandwichInnerMap` commutes with the left `S`-action on `Ω_σ(S) ⊗_S P`. -/
+lemma sandwichInnerMap_smul
+    (P : Type u) [AddCommGroup P] [Module S P] [Module R P]
+    (σ : S ≃ₐ[R] S)
+    (φ : Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S) →ₗ[SEnv R S]
+        Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S))
+    (s : S)
+    (w : balancedTensor (R := R) (A := S)
+      (Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) P) :
+    sandwichInnerMap P σ φ (s • w) = s • sandwichInnerMap P σ φ w := by
+  refine balancedTensor_induction (P := fun w =>
+    sandwichInnerMap P σ φ (s • w) = s • sandwichInnerMap P σ φ w) ?_ ?_ w
+  · intro x p
+    change sandwichInnerMap P σ φ
+        (balancedTensorSMulLeft (R := R) (A := S) (B := S)
+          (M := Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) (N := P) s
+          (balMk (R := R) (A := S)
+            (M := Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) (N := P)
+            (x ⊗ₜ[R] p))) =
+      balancedTensorSMulLeft (R := R) (A := S) (B := S)
+        (M := Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) (N := P) s
+        (sandwichInnerMap P σ φ
+          (balMk (R := R) (A := S)
+            (M := Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) (N := P)
+            (x ⊗ₜ[R] p)))
+    rw [balancedTensorSMulLeft_balMk_tmul, sandwichInnerMap_balMk_tmul,
+      sandwichInnerMap_balMk_tmul]
+    have hφ : φ (s • x) = s • φ x := by
+      change φ (((s ⊗ₜ[R] (1 : Sᵐᵒᵖ)) • x)) =
+        ((s ⊗ₜ[R] (1 : Sᵐᵒᵖ)) • φ x)
+      exact φ.map_smul _ _
+    rw [hφ]
+    exact (balancedTensorSMulLeft_balMk_tmul (R := R) (A := S) (B := S)
+      (M := Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) (N := P)
+      s (φ x) p).symm
+  · intro x y hx hy
+    rw [smul_add, map_add, map_add, hx, hy, smul_add]
+
+/-- `sandwichInnerMap` commutes with the right `T`-action on `Ω_σ(S) ⊗_S P`. -/
+lemma sandwichInnerMap_top_smul
+    (P : Type u) [AddCommGroup P] [Module S P] [Module Tᵐᵒᵖ P] [Module R P]
+    [SMulCommClass S Tᵐᵒᵖ P] [IsScalarTower R Tᵐᵒᵖ P]
+    (σ : S ≃ₐ[R] S)
+    (φ : Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S) →ₗ[SEnv R S]
+        Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S))
+    (b : Tᵐᵒᵖ)
+    (w : balancedTensor (R := R) (A := S)
+      (Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) P) :
+    letI : Module Tᵐᵒᵖ (balancedTensor (R := R) (A := S)
+        (Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) P) :=
+      balancedTensorModuleRight (R := R) (A := S) (B := Tᵐᵒᵖ)
+        (M := Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) (N := P)
+    sandwichInnerMap P σ φ (b • w) =
+      b • sandwichInnerMap P σ φ w := by
+  letI hInnerTop : Module Tᵐᵒᵖ (balancedTensor (R := R) (A := S)
+      (Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) P) :=
+    balancedTensorModuleRight (R := R) (A := S) (B := Tᵐᵒᵖ)
+      (M := Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) (N := P)
+  refine balancedTensor_induction (P := fun w =>
+    sandwichInnerMap P σ φ (b • w) =
+      b • sandwichInnerMap P σ φ w) ?_ ?_ w
+  · intro x p
+    change sandwichInnerMap P σ φ
+        (balancedTensorSMulRight (R := R) (A := S) (B := Tᵐᵒᵖ)
+          (M := Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) (N := P)
+          b
+          (balMk (R := R) (A := S)
+            (M := Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) (N := P)
+            (x ⊗ₜ[R] p))) =
+      balancedTensorSMulRight (R := R) (A := S) (B := Tᵐᵒᵖ)
+        (M := Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) (N := P)
+        b
+        (sandwichInnerMap P σ φ
+          (balMk (R := R) (A := S)
+            (M := Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) (N := P)
+            (x ⊗ₜ[R] p)))
+    rw [balancedTensorSMulRight_tmulS, sandwichInnerMap_balMk_tmul,
+      sandwichInnerMap_balMk_tmul, balancedTensorSMulRight_tmulS]
+  · intro x y hx hy
+    rw [smul_add, map_add, map_add, hx, hy, smul_add]
+
+/-- The action of the sandwich map on the outer balanced tensor
+`Q ⊗_S (Ω_σ(S) ⊗_S P)`. -/
+noncomputable def sandwichOuterMap
+    (P Q : Type u)
+    [AddCommGroup P] [Module S P] [Module Tᵐᵒᵖ P] [Module R P]
+    [SMulCommClass S Tᵐᵒᵖ P] [IsScalarTower R S P] [IsScalarTower R Tᵐᵒᵖ P]
+    [AddCommGroup Q] [Module T Q] [Module Sᵐᵒᵖ Q] [Module R Q]
+    [SMulCommClass T Sᵐᵒᵖ Q] [IsScalarTower R T Q] [IsScalarTower R Sᵐᵒᵖ Q]
+    (σ : S ≃ₐ[R] S)
+    (φ : Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S) →ₗ[SEnv R S]
+        Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) :
+    balancedTensor (R := R) (A := S) Q
+      (balancedTensor (R := R) (A := S)
+        (Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) P) →ₗ[R]
+      balancedTensor (R := R) (A := S) Q
+        (balancedTensor (R := R) (A := S)
+          (Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) P) :=
+  balancedTensorLift
+    (A := S) (M := Q)
+    (N := balancedTensor (R := R) (A := S)
+      (Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) P)
+    (B := balancedTensor (R := R) (A := S) Q
+      (balancedTensor (R := R) (A := S)
+        (Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) P))
+    (LinearMap.mk₂ R
+      (fun (q : Q)
+          (w : balancedTensor (R := R) (A := S)
+            (Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) P) =>
+        balMk (R := R) (A := S) (M := Q)
+          (N := balancedTensor (R := R) (A := S)
+            (Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) P)
+          (q ⊗ₜ[R] sandwichInnerMap P σ φ w))
+      (by
+        intro q₁ q₂ w
+        change balMk (R := R) (A := S) (M := Q)
+            (N := balancedTensor (R := R) (A := S)
+              (Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) P)
+            ((q₁ + q₂) ⊗ₜ[R] sandwichInnerMap P σ φ w) =
+          balMk (R := R) (A := S) (M := Q)
+              (N := balancedTensor (R := R) (A := S)
+                (Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) P)
+              (q₁ ⊗ₜ[R] sandwichInnerMap P σ φ w) +
+            balMk (R := R) (A := S) (M := Q)
+              (N := balancedTensor (R := R) (A := S)
+                (Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) P)
+              (q₂ ⊗ₜ[R] sandwichInnerMap P σ φ w)
+        rw [TensorProduct.add_tmul, balMk_add])
+      (by
+        intro r q w
+        change balMk (R := R) (A := S) (M := Q)
+            (N := balancedTensor (R := R) (A := S)
+              (Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) P)
+            ((r • q) ⊗ₜ[R] sandwichInnerMap P σ φ w) =
+          r • balMk (R := R) (A := S) (M := Q)
+              (N := balancedTensor (R := R) (A := S)
+                (Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) P)
+              (q ⊗ₜ[R] sandwichInnerMap P σ φ w)
+        rw [balancedTensor_smulR_mk]
+        exact congrArg (balMk (R := R) (A := S) (M := Q)
+          (N := balancedTensor (R := R) (A := S)
+            (Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) P))
+          (TensorProduct.smul_tmul' r q (sandwichInnerMap P σ φ w)))
+      (by
+        intro q w₁ w₂
+        change balMk (R := R) (A := S) (M := Q)
+            (N := balancedTensor (R := R) (A := S)
+              (Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) P)
+            (q ⊗ₜ[R] sandwichInnerMap P σ φ (w₁ + w₂)) =
+          balMk (R := R) (A := S) (M := Q)
+              (N := balancedTensor (R := R) (A := S)
+                (Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) P)
+              (q ⊗ₜ[R] sandwichInnerMap P σ φ w₁) +
+            balMk (R := R) (A := S) (M := Q)
+              (N := balancedTensor (R := R) (A := S)
+                (Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) P)
+              (q ⊗ₜ[R] sandwichInnerMap P σ φ w₂)
+        rw [map_add, TensorProduct.tmul_add, balMk_add])
+      (by
+        intro r q w
+        change balMk (R := R) (A := S) (M := Q)
+            (N := balancedTensor (R := R) (A := S)
+              (Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) P)
+            (q ⊗ₜ[R] sandwichInnerMap P σ φ (r • w)) =
+          r • balMk (R := R) (A := S) (M := Q)
+              (N := balancedTensor (R := R) (A := S)
+                (Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) P)
+              (q ⊗ₜ[R] sandwichInnerMap P σ φ w)
+        rw [map_smul, balancedTensor_smulR_mk]
+        exact congrArg (balMk (R := R) (A := S) (M := Q)
+          (N := balancedTensor (R := R) (A := S)
+            (Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) P))
+          (TensorProduct.tmul_smul r q (sandwichInnerMap P σ φ w))))
+    (by
+      intro q a w
+      change balMk (R := R) (A := S) (M := Q)
+          (N := balancedTensor (R := R) (A := S)
+            (Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) P)
+          ((MulOpposite.op a • q) ⊗ₜ[R] sandwichInnerMap P σ φ w) =
+        balMk (R := R) (A := S) (M := Q)
+          (N := balancedTensor (R := R) (A := S)
+            (Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) P)
+          (q ⊗ₜ[R] sandwichInnerMap P σ φ (a • w))
+      rw [sandwichInnerMap_smul]
+      exact balMk_balance (R := R) (A := S) (M := Q)
+        (N := balancedTensor (R := R) (A := S)
+          (Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) P)
+        q a (sandwichInnerMap P σ φ w))
+
+lemma sandwichOuterMap_balMk_tmul
+    (P Q : Type u)
+    [AddCommGroup P] [Module S P] [Module Tᵐᵒᵖ P] [Module R P]
+    [SMulCommClass S Tᵐᵒᵖ P] [IsScalarTower R S P] [IsScalarTower R Tᵐᵒᵖ P]
+    [AddCommGroup Q] [Module T Q] [Module Sᵐᵒᵖ Q] [Module R Q]
+    [SMulCommClass T Sᵐᵒᵖ Q] [IsScalarTower R T Q] [IsScalarTower R Sᵐᵒᵖ Q]
+    (σ : S ≃ₐ[R] S)
+    (φ : Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S) →ₗ[SEnv R S]
+        Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S))
+    (q : Q)
+    (w : balancedTensor (R := R) (A := S)
+      (Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) P) :
+    sandwichOuterMap (R := R) (S := S) (T := T) P Q σ φ
+        (balMk (R := R) (A := S) (M := Q)
+          (N := balancedTensor (R := R) (A := S)
+            (Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) P)
+          (q ⊗ₜ[R] w)) =
+      balMk (R := R) (A := S) (M := Q)
+        (N := balancedTensor (R := R) (A := S)
+          (Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) P)
+        (q ⊗ₜ[R] sandwichInnerMap P σ φ w) := rfl
+
+/-- `sandwichOuterMap` commutes with the left `T`-action on `Q ⊗_S (Ω_σ(S) ⊗_S P)`. -/
+lemma sandwichOuterMap_smulT
+    (P Q : Type u)
+    [AddCommGroup P] [Module S P] [Module Tᵐᵒᵖ P] [Module R P]
+    [SMulCommClass S Tᵐᵒᵖ P] [IsScalarTower R S P] [IsScalarTower R Tᵐᵒᵖ P]
+    [AddCommGroup Q] [Module T Q] [Module Sᵐᵒᵖ Q] [Module R Q]
+    [SMulCommClass T Sᵐᵒᵖ Q] [IsScalarTower R T Q] [IsScalarTower R Sᵐᵒᵖ Q]
+    (σ : S ≃ₐ[R] S)
+    (φ : Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S) →ₗ[SEnv R S]
+        Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S))
+    (t : T)
+    (x : balancedTensor (R := R) (A := S) Q
+      (balancedTensor (R := R) (A := S)
+        (Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) P)) :
+    letI : Module T (balancedTensor (R := R) (A := S) Q
+        (balancedTensor (R := R) (A := S)
+          (Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) P)) :=
+      balancedTensorModuleLeft (R := R) (A := S) (B := T) (M := Q)
+        (N := balancedTensor (R := R) (A := S)
+          (Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) P)
+    sandwichOuterMap (R := R) (S := S) (T := T) P Q σ φ (t • x) = t • sandwichOuterMap (R := R) (S := S) (T := T) P Q σ φ x := by
+  letI hOuterT : Module T (balancedTensor (R := R) (A := S) Q
+      (balancedTensor (R := R) (A := S)
+        (Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) P)) :=
+    balancedTensorModuleLeft (R := R) (A := S) (B := T) (M := Q)
+      (N := balancedTensor (R := R) (A := S)
+        (Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) P)
+  refine balancedTensor_induction (P := fun x =>
+    sandwichOuterMap (R := R) (S := S) (T := T) P Q σ φ (t • x) = t • sandwichOuterMap (R := R) (S := S) (T := T) P Q σ φ x) ?_ ?_ x
+  · intro q w
+    change sandwichOuterMap (R := R) (S := S) (T := T) P Q σ φ
+        (balancedTensorSMulLeft (R := R) (A := S) (B := T) (M := Q)
+          (N := balancedTensor (R := R) (A := S)
+            (Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) P) t
+          (balMk (R := R) (A := S) (M := Q)
+            (N := balancedTensor (R := R) (A := S)
+              (Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) P)
+            (q ⊗ₜ[R] w))) =
+      balancedTensorSMulLeft (R := R) (A := S) (B := T) (M := Q)
+        (N := balancedTensor (R := R) (A := S)
+          (Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) P) t
+        (sandwichOuterMap (R := R) (S := S) (T := T) P Q σ φ
+          (balMk (R := R) (A := S) (M := Q)
+            (N := balancedTensor (R := R) (A := S)
+              (Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) P)
+            (q ⊗ₜ[R] w)))
+    rw [balancedTensorSMulLeft_balMk_tmul, sandwichOuterMap_balMk_tmul,
+      sandwichOuterMap_balMk_tmul]
+    exact (balancedTensorSMulLeft_balMk_tmul (R := R) (A := S) (B := T) (M := Q)
+      (N := balancedTensor (R := R) (A := S)
+        (Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) P)
+      t q (sandwichInnerMap P σ φ w)).symm
+  · intro x y hx hy
+    rw [smul_add, map_add, map_add, hx, hy, smul_add]
+
+/-- `sandwichOuterMap` commutes with the right `T`-action on `Q ⊗_S (Ω_σ(S) ⊗_S P)`. -/
+lemma sandwichOuterMap_top_smul
+    (P Q : Type u)
+    [AddCommGroup P] [Module S P] [Module Tᵐᵒᵖ P] [Module R P]
+    [SMulCommClass S Tᵐᵒᵖ P] [IsScalarTower R S P] [IsScalarTower R Tᵐᵒᵖ P]
+    [AddCommGroup Q] [Module T Q] [Module Sᵐᵒᵖ Q] [Module R Q]
+    [SMulCommClass T Sᵐᵒᵖ Q] [IsScalarTower R T Q] [IsScalarTower R Sᵐᵒᵖ Q]
+    (σ : S ≃ₐ[R] S)
+    (φ : Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S) →ₗ[SEnv R S]
+        Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S))
+    (b : Tᵐᵒᵖ)
+    (x : balancedTensor (R := R) (A := S) Q
+      (balancedTensor (R := R) (A := S)
+        (Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) P)) :
+    letI hInnerTop : Module Tᵐᵒᵖ (balancedTensor (R := R) (A := S)
+        (Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) P) :=
+      balancedTensorModuleRight (R := R) (A := S) (B := Tᵐᵒᵖ)
+        (M := Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) (N := P)
+    letI hInnerComm : SMulCommClass S Tᵐᵒᵖ (balancedTensor (R := R) (A := S)
+        (Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) P) :=
+      balancedTensor_smulCommClass_left_right (R := R) (A := S) (B := S) (C := Tᵐᵒᵖ)
+        (M := Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) (N := P)
+    letI hInnerTowerTop : IsScalarTower R Tᵐᵒᵖ (balancedTensor (R := R) (A := S)
+        (Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) P) :=
+      balancedTensor_isScalarTower_right (R := R) (A := S) (B := Tᵐᵒᵖ)
+        (M := Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) (N := P)
+    letI : Module Tᵐᵒᵖ (balancedTensor (R := R) (A := S) Q
+        (balancedTensor (R := R) (A := S)
+          (Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) P)) :=
+      balancedTensorModuleRight (R := R) (A := S) (B := Tᵐᵒᵖ) (M := Q)
+        (N := balancedTensor (R := R) (A := S)
+          (Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) P)
+    sandwichOuterMap (R := R) (S := S) (T := T) P Q σ φ (b • x) = b • sandwichOuterMap (R := R) (S := S) (T := T) P Q σ φ x := by
+  letI hInnerTop : Module Tᵐᵒᵖ (balancedTensor (R := R) (A := S)
+      (Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) P) :=
+    balancedTensorModuleRight (R := R) (A := S) (B := Tᵐᵒᵖ)
+      (M := Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) (N := P)
+  letI hInnerComm : SMulCommClass S Tᵐᵒᵖ (balancedTensor (R := R) (A := S)
+      (Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) P) :=
+    balancedTensor_smulCommClass_left_right (R := R) (A := S) (B := S) (C := Tᵐᵒᵖ)
+      (M := Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) (N := P)
+  letI hInnerTowerTop : IsScalarTower R Tᵐᵒᵖ (balancedTensor (R := R) (A := S)
+      (Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) P) :=
+    balancedTensor_isScalarTower_right (R := R) (A := S) (B := Tᵐᵒᵖ)
+      (M := Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) (N := P)
+  letI hOuterTop : Module Tᵐᵒᵖ (balancedTensor (R := R) (A := S) Q
+      (balancedTensor (R := R) (A := S)
+        (Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) P)) :=
+    balancedTensorModuleRight (R := R) (A := S) (B := Tᵐᵒᵖ) (M := Q)
+      (N := balancedTensor (R := R) (A := S)
+        (Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) P)
+  refine balancedTensor_induction (P := fun x =>
+    sandwichOuterMap (R := R) (S := S) (T := T) P Q σ φ (b • x) = b • sandwichOuterMap (R := R) (S := S) (T := T) P Q σ φ x) ?_ ?_ x
+  · intro q w
+    change sandwichOuterMap (R := R) (S := S) (T := T) P Q σ φ
+        (balancedTensorSMulRight (R := R) (A := S) (B := Tᵐᵒᵖ) (M := Q)
+          (N := balancedTensor (R := R) (A := S)
+            (Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) P) b
+          (balMk (R := R) (A := S) (M := Q)
+            (N := balancedTensor (R := R) (A := S)
+              (Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) P)
+            (q ⊗ₜ[R] w))) =
+      balancedTensorSMulRight (R := R) (A := S) (B := Tᵐᵒᵖ) (M := Q)
+        (N := balancedTensor (R := R) (A := S)
+          (Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) P) b
+        (sandwichOuterMap (R := R) (S := S) (T := T) P Q σ φ
+          (balMk (R := R) (A := S) (M := Q)
+            (N := balancedTensor (R := R) (A := S)
+              (Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) P)
+            (q ⊗ₜ[R] w)))
+    rw [balancedTensorSMulRight_tmulS, sandwichOuterMap_balMk_tmul,
+      sandwichOuterMap_balMk_tmul, sandwichInnerMap_top_smul,
+      balancedTensorSMulRight_tmulS]
+  · intro x y hx hy
+    rw [smul_add, map_add, map_add, hx, hy, smul_add]
+
+/-- The sandwich endomorphism `Φ(φ) : Q ⊗_S Ω_σ(S) ⊗_S P → Q ⊗_S Ω_σ(S) ⊗_S P`
+associated to an `S^e`-linear endomorphism `φ` of `Ω_σ(S)`. -/
+noncomputable def sandwichEnd
+    (P Q : Type u)
+    [AddCommGroup P] [Module S P] [Module Tᵐᵒᵖ P] [Module R P]
+    [SMulCommClass S Tᵐᵒᵖ P] [IsScalarTower R S P] [IsScalarTower R Tᵐᵒᵖ P]
+    [AddCommGroup Q] [Module T Q] [Module Sᵐᵒᵖ Q] [Module R Q]
+    [SMulCommClass T Sᵐᵒᵖ Q] [IsScalarTower R T Q] [IsScalarTower R Sᵐᵒᵖ Q]
+    (σ : S ≃ₐ[R] S)
+    (φ : Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S) →ₗ[SEnv R S]
+        Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) :
+    Module.End (SEnv R T) (moritaRhs (R := R) (S := S) (T := T) P Q σ) := by
+  let inner := balancedTensor (R := R) (A := S)
+    (Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) P
+  letI hInnerTop : Module Tᵐᵒᵖ inner :=
+    balancedTensorModuleRight (R := R) (A := S) (B := Tᵐᵒᵖ)
+      (M := Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) (N := P)
+  letI hInnerTowerTop : IsScalarTower R Tᵐᵒᵖ inner :=
+    balancedTensor_isScalarTower_right (R := R) (A := S) (B := Tᵐᵒᵖ)
+      (M := Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) (N := P)
+  letI hInnerComm : SMulCommClass S Tᵐᵒᵖ inner :=
+    balancedTensor_smulCommClass_left_right (R := R) (A := S) (B := S) (C := Tᵐᵒᵖ)
+      (M := Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) (N := P)
+  letI hOuterT : Module T (balancedTensor (R := R) (A := S) Q inner) :=
+    balancedTensorModuleLeft (R := R) (A := S) (B := T) (M := Q) (N := inner)
+  letI hOuterTop : Module Tᵐᵒᵖ (balancedTensor (R := R) (A := S) Q inner) :=
+    balancedTensorModuleRight (R := R) (A := S) (B := Tᵐᵒᵖ) (M := Q) (N := inner)
+  letI hOuterTowerT : IsScalarTower R T (balancedTensor (R := R) (A := S) Q inner) :=
+    balancedTensor_isScalarTower_left (R := R) (A := S) (B := T) (M := Q) (N := inner)
+  letI hOuterTowerTop : IsScalarTower R Tᵐᵒᵖ (balancedTensor (R := R) (A := S) Q inner) :=
+    balancedTensor_isScalarTower_right (R := R) (A := S) (B := Tᵐᵒᵖ) (M := Q) (N := inner)
+  letI hOuterComm : SMulCommClass T Tᵐᵒᵖ (balancedTensor (R := R) (A := S) Q inner) :=
+    balancedTensor_smulCommClass_left_right (R := R) (A := S) (B := T) (C := Tᵐᵒᵖ)
+      (M := Q) (N := inner)
+  letI hF : Module (SEnv R T) (balancedTensor (R := R) (A := S) Q inner) :=
+    moritaRhsModule (R := R) (S := S) (T := T) P Q σ
+  let hmap : balancedTensor (R := R) (A := S) Q inner →ₗ[SEnv R T]
+      balancedTensor (R := R) (A := S) Q inner :=
+    { toFun := sandwichOuterMap (R := R) (S := S) (T := T) P Q σ φ
+      map_add' := fun x y =>
+        (sandwichOuterMap (R := R) (S := S) (T := T) P Q σ φ).map_add x y
+      map_smul' := by
+        intro a x
+        induction a using TensorProduct.inductionOn with
+        | tmul t b =>
+          have h1 : ((t ⊗ₜ[R] b) • x) = t • (b • x) :=
+            @TensorProduct.Algebra.smul_def R T Tᵐᵒᵖ
+              (balancedTensor (R := R) (A := S) Q inner)
+              _ _ _ _ _ hOuterT hOuterTop _ _
+              hOuterTowerT hOuterTowerTop hOuterComm t b x
+          rw [h1]
+          rw [sandwichOuterMap_smulT (R := R) (S := S) (T := T) P Q σ φ t]
+          rw [sandwichOuterMap_top_smul (R := R) (S := S) (T := T) P Q σ φ b]
+          exact (@TensorProduct.Algebra.smul_def R T Tᵐᵒᵖ
+            (balancedTensor (R := R) (A := S) Q inner)
+            _ _ _ _ _ hOuterT hOuterTop _ _
+            hOuterTowerT hOuterTowerTop hOuterComm t b
+            (sandwichOuterMap (R := R) (S := S) (T := T) P Q σ φ x)).symm
+        | add a₁ a₂ ih₁ ih₂ =>
+          rw [add_smul, map_add, ih₁, ih₂]
+          exact (add_smul a₁ a₂
+            (sandwichOuterMap (R := R) (S := S) (T := T) P Q σ φ x)).symm }
+  exact hmap
+
+lemma sandwichEnd_balMk_balMk
+    (P Q : Type u)
+    [AddCommGroup P] [Module S P] [Module Tᵐᵒᵖ P] [Module R P]
+    [SMulCommClass S Tᵐᵒᵖ P] [IsScalarTower R S P] [IsScalarTower R Tᵐᵒᵖ P]
+    [AddCommGroup Q] [Module T Q] [Module Sᵐᵒᵖ Q] [Module R Q]
+    [SMulCommClass T Sᵐᵒᵖ Q] [IsScalarTower R T Q] [IsScalarTower R Sᵐᵒᵖ Q]
+    (σ : S ≃ₐ[R] S)
+    (φ : Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S) →ₗ[SEnv R S]
+        Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S))
+    (q : Q)
+    (x : Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S))
+    (p : P) :
+    sandwichEnd (R := R) (S := S) (T := T) P Q σ φ
+        (balMk (R := R) (A := S) (M := Q)
+          (N := balancedTensor (R := R) (A := S)
+            (Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) P)
+          (q ⊗ₜ[R] balMk (R := R) (A := S)
+            (M := Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) (N := P)
+            (x ⊗ₜ[R] p))) =
+      balMk (R := R) (A := S) (M := Q)
+        (N := balancedTensor (R := R) (A := S)
+          (Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) P)
+        (q ⊗ₜ[R] balMk (R := R) (A := S)
+          (M := Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) (N := P)
+          (φ x ⊗ₜ[R] p)) := by
+  change sandwichOuterMap (R := R) (S := S) (T := T) P Q σ φ
+      (balMk (R := R) (A := S) (M := Q)
+        (N := balancedTensor (R := R) (A := S)
+          (Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) P)
+        (q ⊗ₜ[R] balMk (R := R) (A := S)
+          (M := Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) (N := P)
+          (x ⊗ₜ[R] p))) =
+    balMk (R := R) (A := S) (M := Q)
+      (N := balancedTensor (R := R) (A := S)
+        (Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) P)
+      (q ⊗ₜ[R] balMk (R := R) (A := S)
+        (M := Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) (N := P)
+        (φ x ⊗ₜ[R] p))
+  rw [sandwichOuterMap_balMk_tmul, sandwichInnerMap_balMk_tmul]
+
+/-- Simple tensors in the inner balanced tensor `Ω_σ(S) ⊗_S P`. -/
+private noncomputable def sandwichInnerGen
+    (P : Type u) [AddCommGroup P] [Module S P] [Module R P]
+    (σ : S ≃ₐ[R] S)
+    (x : Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) (p : P) :
+    balancedTensor (R := R) (A := S)
+      (Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) P :=
+  balMk (R := R) (A := S)
+    (M := Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) (N := P)
+    (x ⊗ₜ[R] p)
+
+/-- Simple tensors in `moritaRhs P Q σ = Q ⊗_S Ω_σ(S) ⊗_S P`. -/
+private noncomputable def sandwichOuterGen
+    (P Q : Type u)
+    [AddCommGroup P] [Module S P] [Module Tᵐᵒᵖ P] [Module R P]
+    [SMulCommClass S Tᵐᵒᵖ P] [IsScalarTower R S P] [IsScalarTower R Tᵐᵒᵖ P]
+    [AddCommGroup Q] [Module T Q] [Module Sᵐᵒᵖ Q] [Module R Q]
+    [SMulCommClass T Sᵐᵒᵖ Q] [IsScalarTower R T Q] [IsScalarTower R Sᵐᵒᵖ Q]
+    (σ : S ≃ₐ[R] S) (q : Q)
+    (w : balancedTensor (R := R) (A := S)
+      (Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) P) :
+    moritaRhs (R := R) (S := S) (T := T) P Q σ :=
+  balMk (R := R) (A := S) (M := Q)
+    (N := balancedTensor (R := R) (A := S)
+      (Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) P)
+    (q ⊗ₜ[R] w)
+
+lemma sandwichEnd_gen
+    (P Q : Type u)
+    [AddCommGroup P] [Module S P] [Module Tᵐᵒᵖ P] [Module R P]
+    [SMulCommClass S Tᵐᵒᵖ P] [IsScalarTower R S P] [IsScalarTower R Tᵐᵒᵖ P]
+    [AddCommGroup Q] [Module T Q] [Module Sᵐᵒᵖ Q] [Module R Q]
+    [SMulCommClass T Sᵐᵒᵖ Q] [IsScalarTower R T Q] [IsScalarTower R Sᵐᵒᵖ Q]
+    (σ : S ≃ₐ[R] S)
+    (φ : Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S) →ₗ[SEnv R S]
+        Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S))
+    (q : Q)
+    (x : Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) (p : P) :
+    sandwichEnd (R := R) (S := S) (T := T) P Q σ φ
+        (sandwichOuterGen (R := R) (S := S) (T := T) P Q σ q
+          (sandwichInnerGen (R := R) (S := S) P σ x p)) =
+      sandwichOuterGen (R := R) (S := S) (T := T) P Q σ q
+        (sandwichInnerGen (R := R) (S := S) P σ (φ x) p) := by
+  unfold sandwichOuterGen sandwichInnerGen
+  exact sandwichEnd_balMk_balMk (R := R) (S := S) (T := T) P Q σ φ q x p
+
+/-- Extensionality for `SEnv R T`-linear endomorphisms of `moritaRhs`: it suffices
+to check equality on the basic tensors `q ⊗ x ⊗ p`. -/
+lemma sandwichEnd_ext
+    (P Q : Type u)
+    [AddCommGroup P] [Module S P] [Module Tᵐᵒᵖ P] [Module R P]
+    [SMulCommClass S Tᵐᵒᵖ P] [IsScalarTower R S P] [IsScalarTower R Tᵐᵒᵖ P]
+    [AddCommGroup Q] [Module T Q] [Module Sᵐᵒᵖ Q] [Module R Q]
+    [SMulCommClass T Sᵐᵒᵖ Q] [IsScalarTower R T Q] [IsScalarTower R Sᵐᵒᵖ Q]
+    (σ : S ≃ₐ[R] S)
+    {f g : moritaRhs (R := R) (S := S) (T := T) P Q σ →ₗ[SEnv R T]
+      moritaRhs (R := R) (S := S) (T := T) P Q σ}
+    (h : ∀ (q : Q)
+      (x : Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) (p : P),
+      f (sandwichOuterGen (R := R) (S := S) (T := T) P Q σ q
+          (sandwichInnerGen (R := R) (S := S) P σ x p)) =
+        g (sandwichOuterGen (R := R) (S := S) (T := T) P Q σ q
+          (sandwichInnerGen (R := R) (S := S) P σ x p))) :
+    f = g := by
+  apply LinearMap.ext
+  intro z
+  unfold moritaRhs at z
+  change f (show moritaRhs (R := R) (S := S) (T := T) P Q σ from z) =
+    g (show moritaRhs (R := R) (S := S) (T := T) P Q σ from z)
+  refine balancedTensor_induction (A := S) (M := Q)
+    (N := balancedTensor (R := R) (A := S)
+      (Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) P)
+    (P := fun z =>
+      f (show moritaRhs (R := R) (S := S) (T := T) P Q σ from z) =
+      g (show moritaRhs (R := R) (S := S) (T := T) P Q σ from z)) ?_ ?_ z
+  · intro q w
+    refine balancedTensor_induction (A := S)
+      (M := Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) (N := P)
+      (P := fun w =>
+        f (show moritaRhs (R := R) (S := S) (T := T) P Q σ from
+            balMk (R := R) (A := S) (M := Q)
+              (N := balancedTensor (R := R) (A := S)
+                (Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) P)
+              (q ⊗ₜ[R] w)) =
+        g (show moritaRhs (R := R) (S := S) (T := T) P Q σ from
+            balMk (R := R) (A := S) (M := Q)
+              (N := balancedTensor (R := R) (A := S)
+                (Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) P)
+              (q ⊗ₜ[R] w))) ?_ ?_ w
+    · intro x p
+      exact h q x p
+    · intro w₁ w₂ ih₁ ih₂
+      have hsum : (show moritaRhs (R := R) (S := S) (T := T) P Q σ from
+            balMk (R := R) (A := S) (M := Q)
+              (N := balancedTensor (R := R) (A := S)
+                (Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) P)
+              (q ⊗ₜ[R] (w₁ + w₂))) =
+          (show moritaRhs (R := R) (S := S) (T := T) P Q σ from
+            balMk (R := R) (A := S) (M := Q)
+              (N := balancedTensor (R := R) (A := S)
+                (Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) P)
+              (q ⊗ₜ[R] w₁)) +
+          (show moritaRhs (R := R) (S := S) (T := T) P Q σ from
+            balMk (R := R) (A := S) (M := Q)
+              (N := balancedTensor (R := R) (A := S)
+                (Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) P)
+              (q ⊗ₜ[R] w₂)) := by
+        rw [TensorProduct.tmul_add, balMk_add]
+        rfl
+      rw [hsum, map_add, map_add, ih₁, ih₂]
+  · intro z₁ z₂ ih₁ ih₂
+    have hsum : (show moritaRhs (R := R) (S := S) (T := T) P Q σ from z₁ + z₂) =
+        (show moritaRhs (R := R) (S := S) (T := T) P Q σ from z₁) +
+          (show moritaRhs (R := R) (S := S) (T := T) P Q σ from z₂) := rfl
+    rw [hsum, map_add, map_add, ih₁, ih₂]
+
+lemma sandwichEnd_zero
+    (P Q : Type u)
+    [AddCommGroup P] [Module S P] [Module Tᵐᵒᵖ P] [Module R P]
+    [SMulCommClass S Tᵐᵒᵖ P] [IsScalarTower R S P] [IsScalarTower R Tᵐᵒᵖ P]
+    [AddCommGroup Q] [Module T Q] [Module Sᵐᵒᵖ Q] [Module R Q]
+    [SMulCommClass T Sᵐᵒᵖ Q] [IsScalarTower R T Q] [IsScalarTower R Sᵐᵒᵖ Q]
+    (σ : S ≃ₐ[R] S) :
+    sandwichEnd (R := R) (S := S) (T := T) P Q σ 0 = 0 := by
+  apply sandwichEnd_ext
+  intro q x p
+  rw [sandwichEnd_gen, LinearMap.zero_apply, LinearMap.zero_apply]
+  unfold sandwichInnerGen sandwichOuterGen
+  rw [TensorProduct.zero_tmul, balMk_zero, TensorProduct.tmul_zero, balMk_zero]
+  rfl
+
+lemma sandwichEnd_one
+    (P Q : Type u)
+    [AddCommGroup P] [Module S P] [Module Tᵐᵒᵖ P] [Module R P]
+    [SMulCommClass S Tᵐᵒᵖ P] [IsScalarTower R S P] [IsScalarTower R Tᵐᵒᵖ P]
+    [AddCommGroup Q] [Module T Q] [Module Sᵐᵒᵖ Q] [Module R Q]
+    [SMulCommClass T Sᵐᵒᵖ Q] [IsScalarTower R T Q] [IsScalarTower R Sᵐᵒᵖ Q]
+    (σ : S ≃ₐ[R] S) :
+    sandwichEnd (R := R) (S := S) (T := T) P Q σ 1 = 1 := by
+  apply sandwichEnd_ext
+  intro q x p
+  rw [sandwichEnd_gen, Module.End.one_apply, Module.End.one_apply]
+
+lemma sandwichEnd_add
+    (P Q : Type u)
+    [AddCommGroup P] [Module S P] [Module Tᵐᵒᵖ P] [Module R P]
+    [SMulCommClass S Tᵐᵒᵖ P] [IsScalarTower R S P] [IsScalarTower R Tᵐᵒᵖ P]
+    [AddCommGroup Q] [Module T Q] [Module Sᵐᵒᵖ Q] [Module R Q]
+    [SMulCommClass T Sᵐᵒᵖ Q] [IsScalarTower R T Q] [IsScalarTower R Sᵐᵒᵖ Q]
+    (σ : S ≃ₐ[R] S)
+    (φ ψ : Module.End (SEnv R S)
+      (Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S))) :
+    sandwichEnd (R := R) (S := S) (T := T) P Q σ (φ + ψ) =
+      sandwichEnd (R := R) (S := S) (T := T) P Q σ φ +
+        sandwichEnd (R := R) (S := S) (T := T) P Q σ ψ := by
+  apply sandwichEnd_ext
+  intro q x p
+  rw [sandwichEnd_gen, LinearMap.add_apply]
+  rw [LinearMap.add_apply, sandwichEnd_gen, sandwichEnd_gen]
+  unfold sandwichInnerGen sandwichOuterGen
+  rw [TensorProduct.add_tmul, balMk_add, TensorProduct.tmul_add, balMk_add]
+  rfl
+
+lemma sandwichEnd_mul
+    (P Q : Type u)
+    [AddCommGroup P] [Module S P] [Module Tᵐᵒᵖ P] [Module R P]
+    [SMulCommClass S Tᵐᵒᵖ P] [IsScalarTower R S P] [IsScalarTower R Tᵐᵒᵖ P]
+    [AddCommGroup Q] [Module T Q] [Module Sᵐᵒᵖ Q] [Module R Q]
+    [SMulCommClass T Sᵐᵒᵖ Q] [IsScalarTower R T Q] [IsScalarTower R Sᵐᵒᵖ Q]
+    (σ : S ≃ₐ[R] S)
+    (φ ψ : Module.End (SEnv R S)
+      (Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S))) :
+    sandwichEnd (R := R) (S := S) (T := T) P Q σ (φ * ψ) =
+      sandwichEnd (R := R) (S := S) (T := T) P Q σ φ *
+        sandwichEnd (R := R) (S := S) (T := T) P Q σ ψ := by
+  apply sandwichEnd_ext
+  intro q x p
+  rw [sandwichEnd_gen, Module.End.mul_apply]
+  rw [Module.End.mul_apply, sandwichEnd_gen, sandwichEnd_gen]
+
+/-- **The sandwich map on endomorphisms is a ring homomorphism.** -/
+noncomputable def sandwich_end_ringHom
+    (P Q : Type u)
+    [AddCommGroup P] [Module S P] [Module Tᵐᵒᵖ P] [Module R P]
+    [SMulCommClass S Tᵐᵒᵖ P] [IsScalarTower R S P] [IsScalarTower R Tᵐᵒᵖ P]
+    [AddCommGroup Q] [Module T Q] [Module Sᵐᵒᵖ Q] [Module R Q]
+    [SMulCommClass T Sᵐᵒᵖ Q] [IsScalarTower R T Q] [IsScalarTower R Sᵐᵒᵖ Q]
+    (C : MoritaContext (R := R) (S := S) (T := T) P Q) (σ : S ≃ₐ[R] S) :
+    Module.End (SEnv R S)
+        (Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) →+*
+      Module.End (SEnv R T)
+        (moritaRhs (R := R) (S := S) (T := T) P Q σ) :=
+  { toFun := fun φ => sandwichEnd (R := R) (S := S) (T := T) P Q σ φ
+    map_one' := sandwichEnd_one P Q σ
+    map_mul' := sandwichEnd_mul P Q σ
+    map_zero' := sandwichEnd_zero P Q σ
+    map_add' := sandwichEnd_add P Q σ }
+
+end MoritaTransport
+
+end Research.TwistedKahler
+
+
+/- Complete Morita endomorphism equivalence. The construction uses the strict-unit
+section and pairing collapse to give an explicit two-sided inverse to tensoring an
+endomorphism by Q and P. All declarations are proved; the independent morita_end_equiv
+debt in Basic is not used. -/
+
+namespace Research.TwistedKahler
+
+open scoped TensorProduct
+open MulOpposite
+
+universe u
+
+variable {R : Type u} [CommRing R]
+
+/-- The map induced by a balanced pairing, bundled as an `R`-linear map. -/
+noncomputable def balancedTensorLinearMap {A M N B : Type u} [Ring A] [Algebra R A]
+    [AddCommGroup M] [Module R M] [Module Aᵐᵒᵖ M]
+    [AddCommGroup N] [Module R N] [Module A N]
+    [AddCommGroup B] [Module R B]
+    (f : M →ₗ[R] N →ₗ[R] B)
+    (hbal : ∀ (m : M) (a : A) (n : N),
+      f (MulOpposite.op a • m) n = f m (a • n)) :
+    balancedTensor (R := R) A M N →ₗ[R] B where
+  toFun := balancedTensorMap (R := R) (A := A) (M := M) (N := N) (B := B) f hbal
+  map_add' := by
+    intro x y
+    induction x using Quotient.inductionOn' with
+    | h z =>
+      induction y using Quotient.inductionOn' with
+      | h w =>
+        change TensorProduct.lift f (z + w) = TensorProduct.lift f z + TensorProduct.lift f w
+        exact map_add (TensorProduct.lift f) z w
+  map_smul' := by
+    intro r x
+    induction x using Quotient.inductionOn' with
+    | h z =>
+      change TensorProduct.lift f (r • z) = r • TensorProduct.lift f z
+      exact map_smul (TensorProduct.lift f) r z
+
+@[simp] lemma balancedTensorLinearMap_mk_tmul {A M N B : Type u} [Ring A] [Algebra R A]
+    [AddCommGroup M] [Module R M] [Module Aᵐᵒᵖ M]
+    [AddCommGroup N] [Module R N] [Module A N]
+    [AddCommGroup B] [Module R B]
+    (f : M →ₗ[R] N →ₗ[R] B)
+    (hbal : ∀ (m : M) (a : A) (n : N),
+      f (MulOpposite.op a • m) n = f m (a • n)) (m : M) (n : N) :
+    balancedTensorLinearMap f hbal (balMk (R := R) A M N (m ⊗ₜ[R] n)) = f m n := rfl
+
+/-- Functoriality of the custom balanced tensor product in both factors. -/
+noncomputable def balancedTensorMap₂ {A M N M' N' : Type u} [Ring A] [Algebra R A]
+    [AddCommGroup M] [Module R M] [Module Aᵐᵒᵖ M]
+    [AddCommGroup N] [Module R N] [Module A N]
+    [AddCommGroup M'] [Module R M'] [Module Aᵐᵒᵖ M']
+    [AddCommGroup N'] [Module R N'] [Module A N']
+    (f : M →ₗ[R] M') (g : N →ₗ[R] N')
+    (hf : ∀ (a : A) (m : M), f (MulOpposite.op a • m) = MulOpposite.op a • f m)
+    (hg : ∀ (a : A) (n : N), g (a • n) = a • g n) :
+    balancedTensor (R := R) A M N →ₗ[R] balancedTensor (R := R) A M' N' := by
+  let F : M →ₗ[R] N →ₗ[R] balancedTensor (R := R) A M' N' :=
+    { toFun := fun m =>
+        { toFun := fun n => balMk (R := R) A M' N' (f m ⊗ₜ[R] g n)
+          map_add' := by
+            intro x y
+            rw [map_add, TensorProduct.tmul_add]
+            exact balMk_add A M' N' _ _
+          map_smul' := by
+            intro r n
+            rw [map_smul, TensorProduct.tmul_smul]
+            exact balancedTensor_smulR_mk (A := A) (M := M') (N := N') r _ }
+      map_add' := by
+        intro x y
+        ext n
+        change balMk (R := R) A M' N' (f (x + y) ⊗ₜ[R] g n) =
+          balMk (R := R) A M' N' (f x ⊗ₜ[R] g n) +
+            balMk (R := R) A M' N' (f y ⊗ₜ[R] g n)
+        rw [map_add, TensorProduct.add_tmul]
+        exact balMk_add A M' N' _ _
+      map_smul' := by
+        intro r m
+        ext n
+        change balMk (R := R) A M' N' (f (r • m) ⊗ₜ[R] g n) =
+          r • balMk (R := R) A M' N' (f m ⊗ₜ[R] g n)
+        rw [map_smul, balancedTensor_smulR_mk, TensorProduct.smul_tmul'] }
+  apply balancedTensorLinearMap F
+  intro m a n
+  change balMk (R := R) A M' N' (f (MulOpposite.op a • m) ⊗ₜ[R] g n) =
+    balMk (R := R) A M' N' (f m ⊗ₜ[R] g (a • n))
+  rw [hf, hg]
+  apply Quotient.sound'
+  exact (mem_bal_leftRel_iff A M' N' _ _).mpr
+    (Submodule.subset_span ⟨(f m, g n, a), rfl⟩)
+
+@[simp] lemma balancedTensorMap₂_mk_tmul {A M N M' N' : Type u} [Ring A] [Algebra R A]
+    [AddCommGroup M] [Module R M] [Module Aᵐᵒᵖ M]
+    [AddCommGroup N] [Module R N] [Module A N]
+    [AddCommGroup M'] [Module R M'] [Module Aᵐᵒᵖ M']
+    [AddCommGroup N'] [Module R N'] [Module A N']
+    (f : M →ₗ[R] M') (g : N →ₗ[R] N')
+    (hf : ∀ (a : A) (m : M), f (MulOpposite.op a • m) = MulOpposite.op a • f m)
+    (hg : ∀ (a : A) (n : N), g (a • n) = a • g n) (m : M) (n : N) :
+    balancedTensorMap₂ f g hf hg (balMk (R := R) A M N (m ⊗ₜ[R] n)) =
+      balMk (R := R) A M' N' (f m ⊗ₜ[R] g n) := by
+  unfold balancedTensorMap₂
+  rw [balancedTensorLinearMap_mk_tmul]
+  rfl
+
+end Research.TwistedKahler
+
+namespace Research.TwistedKahler.Morita
+
+open scoped TensorProduct
+open MulOpposite
+
+universe u
+
+variable {R : Type u} [CommRing R]
+variable {S : Type u} [Ring S] [Algebra R S]
+variable {T : Type u} [Ring T] [Algebra R T]
+
+/-- The object part of `Q ⊗_S (-) ⊗_S P`. -/
+@[reducible] noncomputable def fobj (P Q M : Type u)
+    [AddCommGroup P] [Module R P] [Module S P] [Module Tᵐᵒᵖ P]
+    [AddCommGroup Q] [Module R Q] [Module T Q] [Module Sᵐᵒᵖ Q]
+    [AddCommGroup M] [Module R M] [Module S M] [Module Sᵐᵒᵖ M]
+    [SMulCommClass S Sᵐᵒᵖ M] [SMulCommClass R S M] : Type u :=
+  balancedTensor (R := R) S Q (balancedTensor (R := R) S M P)
+
+section
+variable {P Q M : Type u}
+variable [AddCommGroup P] [Module R P] [Module S P] [Module Tᵐᵒᵖ P]
+variable [SMulCommClass S Tᵐᵒᵖ P] [IsScalarTower R S P] [IsScalarTower R Tᵐᵒᵖ P]
+variable [AddCommGroup Q] [Module R Q] [Module T Q] [Module Sᵐᵒᵖ Q]
+variable [SMulCommClass T Sᵐᵒᵖ Q] [IsScalarTower R T Q] [IsScalarTower R Sᵐᵒᵖ Q]
+variable [AddCommGroup M] [Module R M] [Module S M] [Module Sᵐᵒᵖ M]
+variable [SMulCommClass S Sᵐᵒᵖ M] [IsScalarTower R S M] [IsScalarTower R Sᵐᵒᵖ M]
+variable [SMulCommClass R S M] [SMulCommClass R Sᵐᵒᵖ M]
+
+/-- The `T`-bimodule structure on the transported object. -/
+@[instance_reducible] noncomputable instance fobjModule : Module (SEnv R T) (fobj (R := R) (S := S) (T := T) P Q M) := by
+  letI hInnerS : Module S (balancedTensor (R := R) S M P) :=
+    balancedTensorModuleLeft (R := R) (A := S) (B := S) (M := M) (N := P)
+  letI hInnerTop : Module Tᵐᵒᵖ (balancedTensor (R := R) S M P) :=
+    balancedTensorModuleRight (R := R) (A := S) (B := Tᵐᵒᵖ) (M := M) (N := P)
+  letI hInnerTowerTop : IsScalarTower R Tᵐᵒᵖ (balancedTensor (R := R) S M P) :=
+    balancedTensor_isScalarTower_right (R := R) (A := S) (B := Tᵐᵒᵖ) (M := M) (N := P)
+  letI hInnerComm : SMulCommClass S Tᵐᵒᵖ (balancedTensor (R := R) S M P) :=
+    balancedTensor_smulCommClass_left_right (R := R) (A := S) (B := S) (C := Tᵐᵒᵖ)
+      (M := M) (N := P)
+  letI hOuterT : Module T (fobj (R := R) (S := S) (T := T) P Q M) :=
+    balancedTensorModuleLeft (R := R) (A := S) (B := T) (M := Q)
+      (N := balancedTensor (R := R) S M P)
+  letI hOuterTop : Module Tᵐᵒᵖ (fobj (R := R) (S := S) (T := T) P Q M) :=
+    balancedTensorModuleRight (R := R) (A := S) (B := Tᵐᵒᵖ) (M := Q)
+      (N := balancedTensor (R := R) S M P)
+  letI hOuterTowerT : IsScalarTower R T (fobj (R := R) (S := S) (T := T) P Q M) :=
+    balancedTensor_isScalarTower_left (R := R) (A := S) (B := T) (M := Q)
+      (N := balancedTensor (R := R) S M P)
+  letI hOuterTowerTop : IsScalarTower R Tᵐᵒᵖ (fobj (R := R) (S := S) (T := T) P Q M) :=
+    balancedTensor_isScalarTower_right (R := R) (A := S) (B := Tᵐᵒᵖ) (M := Q)
+      (N := balancedTensor (R := R) S M P)
+  letI hOuterComm : SMulCommClass T Tᵐᵒᵖ (fobj (R := R) (S := S) (T := T) P Q M) :=
+    balancedTensor_smulCommClass_left_right (R := R) (A := S) (B := T) (C := Tᵐᵒᵖ)
+      (M := Q) (N := balancedTensor (R := R) S M P)
+  exact TensorProduct.Algebra.module (R := R) (A := T) (B := Tᵐᵒᵖ)
+
+@[instance_reducible] noncomputable instance fobjModuleLeft : Module T (fobj (R := R) (S := S) (T := T) P Q M) := by
+  letI : Module S (balancedTensor (R := R) S M P) :=
+    balancedTensorModuleLeft (R := R) (A := S) (B := S) (M := M) (N := P)
+  exact balancedTensorModuleLeft (R := R) (A := S) (B := T) (M := Q)
+    (N := balancedTensor (R := R) S M P)
+
+@[instance_reducible] noncomputable instance fobjModuleRight : Module Tᵐᵒᵖ
+    (fobj (R := R) (S := S) (T := T) P Q M) := by
+  letI : Module S (balancedTensor (R := R) S M P) :=
+    balancedTensorModuleLeft (R := R) (A := S) (B := S) (M := M) (N := P)
+  letI : Module Tᵐᵒᵖ (balancedTensor (R := R) S M P) :=
+    balancedTensorModuleRight (R := R) (A := S) (B := Tᵐᵒᵖ) (M := M) (N := P)
+  letI : SMulCommClass S Tᵐᵒᵖ (balancedTensor (R := R) S M P) :=
+    balancedTensor_smulCommClass_left_right (R := R) (A := S) (B := S) (C := Tᵐᵒᵖ)
+      (M := M) (N := P)
+  letI : IsScalarTower R Tᵐᵒᵖ (balancedTensor (R := R) S M P) :=
+    balancedTensor_isScalarTower_right (R := R) (A := S) (B := Tᵐᵒᵖ) (M := M) (N := P)
+  exact balancedTensorModuleRight (R := R) (A := S) (B := Tᵐᵒᵖ) (M := Q)
+    (N := balancedTensor (R := R) S M P)
+
+noncomputable instance fobjTowerLeft : IsScalarTower R T
+    (fobj (R := R) (S := S) (T := T) P Q M) := by
+  letI : Module S (balancedTensor (R := R) S M P) :=
+    balancedTensorModuleLeft (R := R) (A := S) (B := S) (M := M) (N := P)
+  exact balancedTensor_isScalarTower_left (R := R) (A := S) (B := T) (M := Q)
+    (N := balancedTensor (R := R) S M P)
+
+noncomputable instance fobjTowerRight : IsScalarTower R Tᵐᵒᵖ
+    (fobj (R := R) (S := S) (T := T) P Q M) := by
+  letI : Module S (balancedTensor (R := R) S M P) :=
+    balancedTensorModuleLeft (R := R) (A := S) (B := S) (M := M) (N := P)
+  letI : Module Tᵐᵒᵖ (balancedTensor (R := R) S M P) :=
+    balancedTensorModuleRight (R := R) (A := S) (B := Tᵐᵒᵖ) (M := M) (N := P)
+  letI : SMulCommClass S Tᵐᵒᵖ (balancedTensor (R := R) S M P) :=
+    balancedTensor_smulCommClass_left_right (R := R) (A := S) (B := S) (C := Tᵐᵒᵖ)
+      (M := M) (N := P)
+  letI : IsScalarTower R Tᵐᵒᵖ (balancedTensor (R := R) S M P) :=
+    balancedTensor_isScalarTower_right (R := R) (A := S) (B := Tᵐᵒᵖ) (M := M) (N := P)
+  exact balancedTensor_isScalarTower_right (R := R) (A := S) (B := Tᵐᵒᵖ) (M := Q)
+    (N := balancedTensor (R := R) S M P)
+
+noncomputable instance fobjComm : SMulCommClass T Tᵐᵒᵖ
+    (fobj (R := R) (S := S) (T := T) P Q M) := by
+  letI : Module S (balancedTensor (R := R) S M P) :=
+    balancedTensorModuleLeft (R := R) (A := S) (B := S) (M := M) (N := P)
+  letI : Module Tᵐᵒᵖ (balancedTensor (R := R) S M P) :=
+    balancedTensorModuleRight (R := R) (A := S) (B := Tᵐᵒᵖ) (M := M) (N := P)
+  letI : SMulCommClass S Tᵐᵒᵖ (balancedTensor (R := R) S M P) :=
+    balancedTensor_smulCommClass_left_right (R := R) (A := S) (B := S) (C := Tᵐᵒᵖ)
+      (M := M) (N := P)
+  letI : IsScalarTower R Tᵐᵒᵖ (balancedTensor (R := R) S M P) :=
+    balancedTensor_isScalarTower_right (R := R) (A := S) (B := Tᵐᵒᵖ) (M := M) (N := P)
+  exact balancedTensor_smulCommClass_left_right (R := R) (A := S) (B := T) (C := Tᵐᵒᵖ)
+    (M := Q) (N := balancedTensor (R := R) S M P)
+
+variable [Module (SEnv R S) M] [IsScalarTower R (SEnv R S) M]
+
+/-- The action on endomorphisms of tensoring on both sides by identities. -/
+noncomputable def fmap
+    (hleft : ∀ (a : S) (m : M), a • m = (a ⊗ₜ[R] (1 : Sᵐᵒᵖ)) • m)
+    (hright : ∀ (a : Sᵐᵒᵖ) (m : M),
+      a • m = ((1 : S) ⊗ₜ[R] a) • m) :
+    Module.End (SEnv R S) M → Module.End (SEnv R T)
+      (fobj (R := R) (S := S) (T := T) P Q M) := by
+  letI hInnerS : Module S (balancedTensor (R := R) S M P) :=
+    balancedTensorModuleLeft (R := R) (A := S) (B := S) (M := M) (N := P)
+  letI hInnerTop : Module Tᵐᵒᵖ (balancedTensor (R := R) S M P) :=
+    balancedTensorModuleRight (R := R) (A := S) (B := Tᵐᵒᵖ) (M := M) (N := P)
+  letI hInnerTowerTop : IsScalarTower R Tᵐᵒᵖ (balancedTensor (R := R) S M P) :=
+    balancedTensor_isScalarTower_right (R := R) (A := S) (B := Tᵐᵒᵖ) (M := M) (N := P)
+  letI hInnerComm : SMulCommClass S Tᵐᵒᵖ (balancedTensor (R := R) S M P) :=
+    balancedTensor_smulCommClass_left_right (R := R) (A := S) (B := S) (C := Tᵐᵒᵖ)
+      (M := M) (N := P)
+  letI hOuterT : Module T (fobj (R := R) (S := S) (T := T) P Q M) :=
+    balancedTensorModuleLeft (R := R) (A := S) (B := T) (M := Q)
+      (N := balancedTensor (R := R) S M P)
+  letI hOuterTop : Module Tᵐᵒᵖ (fobj (R := R) (S := S) (T := T) P Q M) :=
+    balancedTensorModuleRight (R := R) (A := S) (B := Tᵐᵒᵖ) (M := Q)
+      (N := balancedTensor (R := R) S M P)
+  letI hOuterTowerT : IsScalarTower R T (fobj (R := R) (S := S) (T := T) P Q M) :=
+    balancedTensor_isScalarTower_left (R := R) (A := S) (B := T) (M := Q)
+      (N := balancedTensor (R := R) S M P)
+  letI hOuterTowerTop : IsScalarTower R Tᵐᵒᵖ (fobj (R := R) (S := S) (T := T) P Q M) :=
+    balancedTensor_isScalarTower_right (R := R) (A := S) (B := Tᵐᵒᵖ) (M := Q)
+      (N := balancedTensor (R := R) S M P)
+  letI hOuterComm : SMulCommClass T Tᵐᵒᵖ (fobj (R := R) (S := S) (T := T) P Q M) :=
+    balancedTensor_smulCommClass_left_right (R := R) (A := S) (B := T) (C := Tᵐᵒᵖ)
+      (M := Q) (N := balancedTensor (R := R) S M P)
+  letI hOuterTdirect : Module T (balancedTensor (R := R) S Q (balancedTensor (R := R) S M P)) :=
+    hOuterT
+  letI hOuterTopdirect : Module Tᵐᵒᵖ
+      (balancedTensor (R := R) S Q (balancedTensor (R := R) S M P)) := hOuterTop
+  letI hSEnv : Module (SEnv R T) (fobj (R := R) (S := S) (T := T) P Q M) := fobjModule
+  letI hSEnvdirect : Module (SEnv R T)
+      (balancedTensor (R := R) S Q (balancedTensor (R := R) S M P)) := fobjModule
+  intro f
+  let fR : M →ₗ[R] M := f.restrictScalars R
+  have hfR : ∀ (a : S) (m : M), fR (MulOpposite.op a • m) = MulOpposite.op a • fR m := by
+    intro a m
+    calc
+      fR (MulOpposite.op a • m) = f (((1 : S) ⊗ₜ[R] MulOpposite.op a) • m) :=
+        congrArg f (hright (MulOpposite.op a) m)
+      _ = ((1 : S) ⊗ₜ[R] MulOpposite.op a) • f m := f.map_smul _ _
+      _ = MulOpposite.op a • fR m := (hright (MulOpposite.op a) (f m)).symm
+  have hfL : ∀ (a : S) (m : M), fR (a • m) = a • fR m := by
+    intro a m
+    calc
+      fR (a • m) = f ((a ⊗ₜ[R] (1 : Sᵐᵒᵖ)) • m) := congrArg f (hleft a m)
+      _ = (a ⊗ₜ[R] (1 : Sᵐᵒᵖ)) • f m := f.map_smul _ _
+      _ = a • fR m := (hleft a (f m)).symm
+  let inner : balancedTensor (R := R) S M P →ₗ[R] balancedTensor (R := R) S M P :=
+    balancedTensorMap₂ fR LinearMap.id hfR (fun _ _ => rfl)
+  have hinnerL : ∀ (a : S) (z : balancedTensor (R := R) S M P),
+      inner (a • z) = a • inner z := by
+    intro a z
+    induction z using Quotient.inductionOn' with
+    | h z =>
+      induction z using TensorProduct.inductionOn with
+      | tmul m p =>
+        change inner (balMk (R := R) S M P (a • (m ⊗ₜ[R] p))) =
+          a • inner (balMk (R := R) S M P (m ⊗ₜ[R] p))
+        rw [TensorProduct.smul_tmul']
+        change inner (balMk (R := R) S M P ((a • m) ⊗ₜ[R] p)) = _
+        rw [balancedTensorMap₂_mk_tmul]
+        change balMk (R := R) S M P (fR (a • m) ⊗ₜ[R] p) =
+          a • balMk (R := R) S M P (fR m ⊗ₜ[R] p)
+        rw [hfL]
+        change balMk (R := R) S M P ((a • fR m) ⊗ₜ[R] p) =
+          balancedTensorSMulLeft (R := R) (A := S) (B := S) (M := M) (N := P) a
+            (balMk (R := R) S M P (fR m ⊗ₜ[R] p))
+        rw [balancedTensorSMulLeft_balMk_tmul]
+      | add z w ihz ihw =>
+        change inner (a • balMk (R := R) S M P (z + w)) =
+          a • inner (balMk (R := R) S M P (z + w))
+        simp only [balMk_add, smul_add, map_add, ihz, ihw]
+  let outer : balancedTensor (R := R) S Q (balancedTensor (R := R) S M P) →ₗ[R]
+      balancedTensor (R := R) S Q (balancedTensor (R := R) S M P) :=
+    balancedTensorMap₂ LinearMap.id inner (fun _ _ => rfl) (fun a z => hinnerL a z)
+  have houterL : ∀ (a : T) (z : fobj (R := R) (S := S) (T := T) P Q M),
+      outer (a • z) = a • outer z := by
+    intro a z
+    induction z using Quotient.inductionOn' with
+    | h z =>
+      induction z using TensorProduct.inductionOn with
+      | tmul q w =>
+        change outer (balMk (R := R) S Q (balancedTensor (R := R) S M P) (a • (q ⊗ₜ[R] w))) =
+          a • outer (balMk (R := R) S Q (balancedTensor (R := R) S M P) (q ⊗ₜ[R] w))
+        rw [TensorProduct.smul_tmul']
+        change outer (balMk (R := R) S Q (balancedTensor (R := R) S M P) ((a • q) ⊗ₜ[R] w)) = _
+        simp only [outer, balancedTensorMap₂_mk_tmul]
+        change balMk (R := R) S Q (balancedTensor (R := R) S M P) ((a • q) ⊗ₜ[R] inner w) =
+          balancedTensorSMulLeft (R := R) (A := S) (B := T) (M := Q)
+            (N := balancedTensor (R := R) S M P) a
+            (balMk (R := R) S Q (balancedTensor (R := R) S M P) (q ⊗ₜ[R] inner w))
+        rw [balancedTensorSMulLeft_balMk_tmul]
+      | add z w ihz ihw =>
+        change outer (a • (balMk (R := R) S Q (balancedTensor (R := R) S M P) (z + w) :
+            fobj (R := R) (S := S) (T := T) P Q M)) =
+          a • outer (balMk (R := R) S Q (balancedTensor (R := R) S M P) (z + w))
+        simp only [balMk_add, smul_add, map_add]
+        exact congrArg₂ (· + ·) ihz ihw
+  have houterR : ∀ (a : Tᵐᵒᵖ) (z : fobj (R := R) (S := S) (T := T) P Q M),
+      outer (a • z) = a • outer z := by
+    intro a z
+    induction z using Quotient.inductionOn' with
+    | h z =>
+      induction z using TensorProduct.inductionOn with
+      | tmul q w =>
+        change outer (balMk (R := R) S Q (balancedTensor (R := R) S M P) (q ⊗ₜ[R] (a • w))) = _
+        simp only [outer, balancedTensorMap₂_mk_tmul]
+        change balMk (R := R) S Q (balancedTensor (R := R) S M P) (q ⊗ₜ[R] inner (a • w)) = _
+        have hi : inner (a • w) = a • inner w := by
+          induction w using Quotient.inductionOn' with
+          | h w =>
+            induction w using TensorProduct.inductionOn with
+            | tmul m p =>
+              change inner (balMk (R := R) S M P (m ⊗ₜ[R] (a • p))) = _
+              rw [balancedTensorMap₂_mk_tmul, balancedTensorMap₂_mk_tmul]
+              change balMk (R := R) S M P (fR m ⊗ₜ[R] (a • p)) =
+                balancedTensorSMulRight (R := R) (A := S) (B := Tᵐᵒᵖ) (M := M) (N := P) a
+                  (balMk (R := R) S M P (fR m ⊗ₜ[R] p))
+              rfl
+            | add x y ihx ihy =>
+              change inner (a • balMk (R := R) S M P (x + y)) =
+                a • inner (balMk (R := R) S M P (x + y))
+              rw [balMk_add, smul_add, map_add, map_add, ihx, ihy, smul_add]
+        rw [hi]
+        change balMk (R := R) S Q (balancedTensor (R := R) S M P) (q ⊗ₜ[R] (a • inner w)) =
+          balancedTensorSMulRight (R := R) (A := S) (B := Tᵐᵒᵖ) (M := Q)
+            (N := balancedTensor (R := R) S M P) a
+            (balMk (R := R) S Q (balancedTensor (R := R) S M P) (q ⊗ₜ[R] inner w))
+        rfl
+      | add z w ihz ihw =>
+        change outer (a • (balMk (R := R) S Q (balancedTensor (R := R) S M P) (z + w) :
+            fobj (R := R) (S := S) (T := T) P Q M)) =
+          a • outer (balMk (R := R) S Q (balancedTensor (R := R) S M P) (z + w))
+        simp only [balMk_add, smul_add, map_add]
+        exact congrArg₂ (· + ·) ihz ihw
+  refine { outer with map_smul' := ?_ }
+  intro a z
+  induction a using TensorProduct.inductionOn with
+  | tmul t u =>
+    change outer (t • (u • z)) = t • (u • outer z)
+    rw [houterL, houterR]
+  | add a b iha ihb =>
+    change outer (a • z) = a • outer z at iha
+    change outer (b • z) = b • outer z at ihb
+    change outer ((a + b) • z) = (a + b) • outer z
+    rw [add_smul, add_smul]
+    exact (outer.map_add _ _).trans (congrArg₂ (· + ·) iha ihb)
+
+end
+end Research.TwistedKahler.Morita
+
+namespace Research.TwistedKahler
+
+open scoped TensorProduct
+open MulOpposite
+
+universe u
+
+variable {R : Type u} [CommRing R] {S : Type u} [Ring S] [Algebra R S]
+variable {T : Type u} [Ring T] [Algebra R T]
+
+section StrictPairings
+
+variable {P Q : Type u}
+    [AddCommGroup P] [Module S P] [Module Tᵐᵒᵖ P] [Module R P]
+    [SMulCommClass S Tᵐᵒᵖ P] [IsScalarTower R S P] [IsScalarTower R Tᵐᵒᵖ P]
+    [AddCommGroup Q] [Module T Q] [Module Sᵐᵒᵖ Q] [Module R Q]
+    [SMulCommClass T Sᵐᵒᵖ Q] [IsScalarTower R T Q] [IsScalarTower R Sᵐᵒᵖ Q]
+
+/-- The strict `P ⊗_T Q → S` pairing, bundled as an `R`-linear equivalence. -/
+noncomputable def pairPSLinearEquiv (C : MoritaContext (R := R) (S := S) (T := T) P Q) :
+    balancedTensor (R := R) T P Q ≃ₗ[R] S :=
+  LinearEquiv.ofBijective (balancedTensorLinearMap C.pairPS C.pairPS_balanced)
+    C.pairPS_strict
+
+@[simp] lemma pairPSLinearEquiv_tmul
+    (C : MoritaContext (R := R) (S := S) (T := T) P Q) (p : P) (q : Q) :
+    pairPSLinearEquiv C (balMk (R := R) T P Q (p ⊗ₜ[R] q)) = C.pairPS p q := rfl
+
+/-- A fixed raw tensor representing the inverse image of `1 : S`. -/
+noncomputable def pairPSUnitRaw (C : MoritaContext (R := R) (S := S) (T := T) P Q) :
+    P ⊗[R] Q := Quotient.out ((pairPSLinearEquiv C).symm 1)
+
+lemma balMk_pairPSUnitRaw (C : MoritaContext (R := R) (S := S) (T := T) P Q) :
+    balMk (R := R) T P Q (pairPSUnitRaw C) = (pairPSLinearEquiv C).symm 1 := by
+  exact Quotient.out_eq _
+
+lemma pairPS_pairPSUnitRaw (C : MoritaContext (R := R) (S := S) (T := T) P Q) :
+    TensorProduct.lift C.pairPS (pairPSUnitRaw C) = 1 := by
+  have h := (pairPSLinearEquiv C).apply_symm_apply 1
+  rw [← balMk_pairPSUnitRaw C] at h
+  exact h
+
+/-- The left dual-basis evaluation associated with `P ⊗_T Q`. -/
+noncomputable def pairPSDualP (C : MoritaContext (R := R) (S := S) (T := T) P Q)
+    (p : P) : (P ⊗[R] Q) →ₗ[R] P :=
+  TensorProduct.lift (LinearMap.mk₂ R
+    (fun pᵢ qᵢ => (MulOpposite.op (C.pairQP qᵢ p)) • pᵢ)
+    (by
+      intro p₁ p₂ q
+      exact smul_add _ _ _)
+    (by
+      intro r pᵢ q
+      exact (smul_comm r (MulOpposite.op (C.pairQP q p)) pᵢ).symm)
+    (by
+      intro p q₁ q₂
+      rw [map_add, LinearMap.add_apply, MulOpposite.op_add, add_smul])
+    (by
+      intro r p q
+      rw [map_smul, LinearMap.smul_apply, MulOpposite.op_smul,
+        IsScalarTower.smul_assoc]))
+
+/-- The scalar-action evaluation associated with `P ⊗_T Q`. -/
+noncomputable def pairPSActP (C : MoritaContext (R := R) (S := S) (T := T) P Q)
+    (p : P) : (P ⊗[R] Q) →ₗ[R] P :=
+  TensorProduct.lift (LinearMap.mk₂ R (fun pᵢ qᵢ => C.pairPS pᵢ qᵢ • p)
+    (by
+      intro p₁ p₂ q
+      rw [map_add, LinearMap.add_apply, add_smul])
+    (by
+      intro r p q
+      rw [map_smul, LinearMap.smul_apply, IsScalarTower.smul_assoc])
+    (by
+      intro p q₁ q₂
+      rw [map_add, add_smul])
+    (by
+      intro r p q
+      rw [map_smul, IsScalarTower.smul_assoc]))
+
+lemma pairPSDualP_eq_actP (C : MoritaContext (R := R) (S := S) (T := T) P Q)
+    (p : P) (z : P ⊗[R] Q) : pairPSDualP C p z = pairPSActP C p z := by
+  induction z using TensorProduct.inductionOn with
+  | tmul pᵢ qᵢ => exact (C.assoc1 pᵢ qᵢ p).symm
+  | add z w ihz ihw => rw [map_add, map_add, ihz, ihw]
+
+lemma pairPSActP_apply (C : MoritaContext (R := R) (S := S) (T := T) P Q)
+    (p : P) (z : P ⊗[R] Q) :
+    pairPSActP C p z = (TensorProduct.lift C.pairPS z) • p := by
+  induction z using TensorProduct.inductionOn with
+  | tmul pᵢ qᵢ => rfl
+  | add z w ihz ihw => rw [map_add, map_add, add_smul, ← ihz, ← ihw]
+
+/-- First dual-basis identity coming from strictness of `pairPS`. -/
+lemma pairPSDualP_unit (C : MoritaContext (R := R) (S := S) (T := T) P Q) (p : P) :
+    pairPSDualP C p (pairPSUnitRaw C) = p := by
+  calc
+    pairPSDualP C p (pairPSUnitRaw C) = pairPSActP C p (pairPSUnitRaw C) :=
+      pairPSDualP_eq_actP C p _
+    _ = (TensorProduct.lift C.pairPS (pairPSUnitRaw C)) • p := pairPSActP_apply C p _
+    _ = (1 : S) • p := by rw [pairPS_pairPSUnitRaw]
+    _ = p := one_smul S p
+
+/-- The right dual-basis evaluation associated with `P ⊗_T Q`. -/
+noncomputable def pairPSDualQ (C : MoritaContext (R := R) (S := S) (T := T) P Q)
+    (q : Q) : (P ⊗[R] Q) →ₗ[R] Q :=
+  TensorProduct.lift (LinearMap.mk₂ R
+    (fun pᵢ qᵢ => C.pairQP q pᵢ • qᵢ)
+    (by
+      intro p₁ p₂ qᵢ
+      rw [map_add, add_smul])
+    (by
+      intro r p qᵢ
+      rw [map_smul, IsScalarTower.smul_assoc])
+    (by
+      intro p q₁ q₂
+      exact smul_add _ _ _)
+    (by
+      intro r p qᵢ
+      exact (smul_comm r (C.pairQP q p) qᵢ).symm))
+
+/-- The opposite scalar-action evaluation associated with `P ⊗_T Q`. -/
+noncomputable def pairPSActQ (C : MoritaContext (R := R) (S := S) (T := T) P Q)
+    (q : Q) : (P ⊗[R] Q) →ₗ[R] Q :=
+  TensorProduct.lift (LinearMap.mk₂ R
+    (fun pᵢ qᵢ => (MulOpposite.op (C.pairPS pᵢ qᵢ)) • q)
+    (by
+      intro p₁ p₂ qᵢ
+      rw [map_add, LinearMap.add_apply, MulOpposite.op_add, add_smul])
+    (by
+      intro r p qᵢ
+      rw [map_smul, LinearMap.smul_apply, MulOpposite.op_smul,
+        IsScalarTower.smul_assoc])
+    (by
+      intro p q₁ q₂
+      rw [map_add, MulOpposite.op_add, add_smul])
+    (by
+      intro r p qᵢ
+      rw [map_smul, MulOpposite.op_smul, IsScalarTower.smul_assoc]))
+
+lemma pairPSDualQ_eq_actQ (C : MoritaContext (R := R) (S := S) (T := T) P Q)
+    (q : Q) (z : P ⊗[R] Q) : pairPSDualQ C q z = pairPSActQ C q z := by
+  induction z using TensorProduct.inductionOn with
+  | tmul pᵢ qᵢ => exact C.assoc2 q pᵢ qᵢ
+  | add z w ihz ihw => rw [map_add, map_add, ihz, ihw]
+
+lemma pairPSActQ_apply (C : MoritaContext (R := R) (S := S) (T := T) P Q)
+    (q : Q) (z : P ⊗[R] Q) :
+    pairPSActQ C q z = (MulOpposite.op (TensorProduct.lift C.pairPS z)) • q := by
+  induction z using TensorProduct.inductionOn with
+  | tmul pᵢ qᵢ => rfl
+  | add z w ihz ihw =>
+    rw [map_add, map_add, MulOpposite.op_add, add_smul, ← ihz, ← ihw]
+
+/-- Second dual-basis identity coming from strictness of `pairPS`. -/
+lemma pairPSDualQ_unit (C : MoritaContext (R := R) (S := S) (T := T) P Q) (q : Q) :
+    pairPSDualQ C q (pairPSUnitRaw C) = q := by
+  calc
+    pairPSDualQ C q (pairPSUnitRaw C) = pairPSActQ C q (pairPSUnitRaw C) :=
+      pairPSDualQ_eq_actQ C q _
+    _ = (MulOpposite.op (TensorProduct.lift C.pairPS (pairPSUnitRaw C))) • q :=
+      pairPSActQ_apply C q _
+    _ = (1 : Sᵐᵒᵖ) • q := by rw [pairPS_pairPSUnitRaw, MulOpposite.op_one]
+    _ = q := one_smul Sᵐᵒᵖ q
+
+end StrictPairings
+
+end Research.TwistedKahler
+
+namespace Research.TwistedKahler.Morita
+
+open scoped TensorProduct
+open MulOpposite
+
+universe u
+
+variable {R : Type u} [CommRing R]
+
+/-- The quotient projection as an `R`-linear map. -/
+noncomputable def balMkLinear (A M N : Type u) [Ring A] [Algebra R A]
+    [AddCommGroup M] [Module R M] [Module Aᵐᵒᵖ M]
+    [AddCommGroup N] [Module R N] [Module A N] :
+    (M ⊗[R] N) →ₗ[R] balancedTensor (R := R) A M N where
+  toFun := balMk (R := R) A M N
+  map_add' := balMk_add (R := R) A M N
+  map_smul' _ _ := rfl
+
+section UnitInsertion
+
+variable {S : Type u} [Ring S] [Algebra R S] {T : Type u} [Ring T] [Algebra R T]
+variable {P Q M : Type u}
+variable [AddCommGroup P] [Module R P] [Module S P] [Module Tᵐᵒᵖ P]
+variable [SMulCommClass S Tᵐᵒᵖ P] [IsScalarTower R S P] [IsScalarTower R Tᵐᵒᵖ P]
+variable [AddCommGroup Q] [Module R Q] [Module T Q] [Module Sᵐᵒᵖ Q]
+variable [SMulCommClass T Sᵐᵒᵖ Q] [IsScalarTower R T Q] [IsScalarTower R Sᵐᵒᵖ Q]
+variable [AddCommGroup M] [Module R M] [Module S M] [Module Sᵐᵒᵖ M]
+variable [SMulCommClass S Sᵐᵒᵖ M] [IsScalarTower R S M] [IsScalarTower R Sᵐᵒᵖ M]
+variable [SMulCommClass R S M] [SMulCommClass R Sᵐᵒᵖ M]
+variable [Module (SEnv R S) M] [IsScalarTower R (SEnv R S) M]
+
+local notation "inner" => balancedTensor (R := R) (A := S) M P
+local notation "FM" => fobj (R := R) (S := S) (T := T) P Q M
+local notation "FMQ" => balancedTensor (R := R) (A := T) FM Q
+local notation "GFM" => fobj (R := R) (S := T) (T := S) Q P FM
+
+noncomputable def innerBilin : M →ₗ[R] P →ₗ[R] inner :=
+  (TensorProduct.mk R M P).compr₂ (balMkLinear (R := R) S M P)
+
+noncomputable def fmBilin : Q →ₗ[R] inner →ₗ[R] FM :=
+  (TensorProduct.mk R Q inner).compr₂ (balMkLinear (R := R) S Q inner)
+
+noncomputable def fmqBilin : FM →ₗ[R] Q →ₗ[R] FMQ :=
+  (TensorProduct.mk R FM Q).compr₂ (balMkLinear (R := R) T FM Q)
+
+noncomputable def gfmBilin : P →ₗ[R] FMQ →ₗ[R] GFM :=
+  (TensorProduct.mk R P FMQ).compr₂ (balMkLinear (R := R) T P FMQ)
+
+/-- The bundled middle insertion `q, p', m ↦ q ⊗ (m ⊗ p')`. -/
+noncomputable def unitInsertMid : Q →ₗ[R] P →ₗ[R] M →ₗ[R] FM := by
+  let innerInsert : P →ₗ[R] M →ₗ[R] inner := innerBilin.flip
+  let pointPost : (inner →ₗ[R] FM) →ₗ[R]
+      (M →ₗ[R] inner) →ₗ[R] (M →ₗ[R] FM) := LinearMap.llcomp R M inner FM
+  let outerPost : (inner →ₗ[R] FM) →ₗ[R]
+      (P →ₗ[R] M →ₗ[R] inner) →ₗ[R] (P →ₗ[R] M →ₗ[R] FM) :=
+    (LinearMap.llcomp R P (M →ₗ[R] inner) (M →ₗ[R] FM)).comp pointPost
+  let allPost : Q →ₗ[R]
+      (P →ₗ[R] M →ₗ[R] inner) →ₗ[R] (P →ₗ[R] M →ₗ[R] FM) :=
+    outerPost.comp fmBilin
+  exact (LinearMap.applyₗ (R := R) innerInsert).comp allPost
+
+@[simp] lemma unitInsertMid_apply (q : Q) (p : P) (m : M) :
+    unitInsertMid (R := R) (S := S) (T := T) q p m =
+      balMk (R := R) S Q inner (q ⊗ₜ[R] balMk (R := R) S M P (m ⊗ₜ[R] p)) := by
+  rfl
+
+/-- The bundled outer insertion on a map into `FM`. -/
+noncomputable def unitInsertOuter : P →ₗ[R] Q →ₗ[R] FM →ₗ[R] GFM := by
+  let liftPost : (FMQ →ₗ[R] GFM) →ₗ[R]
+      (FM →ₗ[R] FMQ) →ₗ[R] (FM →ₗ[R] GFM) := LinearMap.llcomp R FM FMQ GFM
+  let outerPost : (FMQ →ₗ[R] GFM) →ₗ[R] Q →ₗ[R] (FM →ₗ[R] GFM) :=
+    (LinearMap.lcomp R (FM →ₗ[R] GFM) fmqBilin.flip).comp liftPost
+  exact outerPost.comp gfmBilin
+
+/-- The outer insertion precomposed with a variable map into `FM`. -/
+noncomputable def unitInsertPre : P →ₗ[R] Q →ₗ[R] (M →ₗ[R] FM) →ₗ[R] M →ₗ[R] GFM :=
+  unitInsertOuter.compr₂ (LinearMap.llcomp R M FM GFM)
+
+/-- Four-linear insertion of two pure `P,Q` pairs around `m`. -/
+noncomputable def unitInsertFour : P →ₗ[R] Q →ₗ[R] P →ₗ[R] Q →ₗ[R] M →ₗ[R] GFM :=
+  LinearMap.mk₂ R (fun p q => LinearMap.mk₂ R
+    (fun p' q' => unitInsertPre p q' (unitInsertMid q p'))
+    (by intro p₁ p₂ q'; ext m; simp only [LinearMap.mk₂_apply, map_add, LinearMap.add_apply])
+    (by intro r p q'; ext m; simp only [LinearMap.mk₂_apply, map_smul, LinearMap.smul_apply])
+    (by intro p q₁ q₂; ext a m; simp only [LinearMap.mk₂_apply, map_add, LinearMap.add_apply])
+    (by intro r p q; ext a m; simp only [LinearMap.mk₂_apply, map_smul, LinearMap.smul_apply]))
+    (by intro p₁ p₂ q; ext p' q' m; simp only [LinearMap.mk₂_apply, map_add, LinearMap.add_apply])
+    (by intro r p q; ext p' q' m; simp only [LinearMap.mk₂_apply, map_smul, LinearMap.smul_apply])
+    (by intro p q₁ q₂; ext p' q' m; simp only [LinearMap.mk₂_apply, map_add, LinearMap.add_apply])
+    (by intro r p q; ext p' q' m; simp only [LinearMap.mk₂_apply, map_smul, LinearMap.smul_apply])
+
+@[simp] lemma unitInsertFour_apply (p p' : P) (q q' : Q) (m : M) :
+    unitInsertFour (R := R) (S := S) (T := T) p q p' q' m =
+      balMk (R := R) T P FMQ (p ⊗ₜ[R]
+        balMk (R := R) T FM Q (
+          balMk (R := R) S Q inner (q ⊗ₜ[R]
+            balMk (R := R) S M P (m ⊗ₜ[R] p')) ⊗ₜ[R] q')) := by
+  rfl
+
+/-- Insert two raw `P ⊗[R] Q` tensors on the two sides of `m`. -/
+noncomputable def unitInsertRaw : (P ⊗[R] Q) →ₗ[R] (P ⊗[R] Q) →ₗ[R] M →ₗ[R] GFM := by
+  let secondLift : (P →ₗ[R] Q →ₗ[R] M →ₗ[R] GFM) →ₗ[R]
+      (P ⊗[R] Q) →ₗ[R] M →ₗ[R] GFM :=
+    (TensorProduct.lift.equiv (RingHom.id R) P Q (M →ₗ[R] GFM)).toLinearMap
+  exact secondLift.comp (TensorProduct.lift unitInsertFour)
+
+@[simp] lemma unitInsertRaw_tmul_tmul (p p' : P) (q q' : Q) :
+    unitInsertRaw (R := R) (S := S) (T := T) (M := M) (p ⊗ₜ[R] q) (p' ⊗ₜ[R] q') =
+      unitInsertFour (R := R) (S := S) (T := T) (M := M) p q p' q' := by
+  ext m
+  rfl
+
+/-- The explicit section of the unit collapse. -/
+noncomputable def unitSectionR (C : MoritaContext (R := R) (S := S) (T := T) P Q) :
+    M →ₗ[R] GFM := unitInsertRaw (pairPSUnitRaw C) (pairPSUnitRaw C)
+
+end UnitInsertion
+
+end Research.TwistedKahler.Morita
+
+namespace Research.TwistedKahler
+
+variable {R : Type u} [CommRing R]
+
+/-- Auxiliary computation for right scalar actions on balanced tensors. -/
+lemma balancedTensorSMulRight_tmul {A B M N : Type u} [Ring A] [Algebra R A]
+    [Ring B] [AddCommGroup M] [Module R M] [Module Aᵐᵒᵖ M]
+    [AddCommGroup N] [Module R N] [Module A N] [Module B N]
+    [SMulCommClass A B N] [Algebra R B] [SMulCommClass R B N]
+    (b : B) (m : M) (n : N) :
+    balancedTensorSMulRight (R := R) (A := A) (B := B) (M := M) (N := N) b
+        (balMk (R := R) A M N (m ⊗ₜ[R] n)) =
+      balMk (R := R) A M N (m ⊗ₜ[R] (b • n)) := by
+  apply congrArg (balMk (R := R) A M N)
+  let e := (TensorProduct.comm R M N).toAddEquiv
+  change e.symm (b • e (m ⊗ₜ[R] n)) = m ⊗ₜ[R] (b • n)
+  rw [show e (m ⊗ₜ[R] n) = n ⊗ₜ[R] m from TensorProduct.comm_tmul R M N m n,
+    TensorProduct.smul_tmul']
+  rw [← show e (m ⊗ₜ[R] (b • n)) = (b • n) ⊗ₜ[R] m from
+    TensorProduct.comm_tmul R M N m (b • n), e.symm_apply_apply]
+
+end Research.TwistedKahler
+
+namespace Research.TwistedKahler.Morita
+
+open scoped TensorProduct
+open MulOpposite
+
+universe u
+
+section CollapseConstruction
+variable {R : Type u} [CommRing R]
+variable {S : Type u} [Ring S] [Algebra R S]
+variable {T : Type u} [Ring T] [Algebra R T]
+
+variable {P Q M : Type u}
+variable [AddCommGroup P] [Module R P] [Module S P] [Module Tᵐᵒᵖ P]
+variable [SMulCommClass S Tᵐᵒᵖ P] [IsScalarTower R S P] [IsScalarTower R Tᵐᵒᵖ P]
+variable [AddCommGroup Q] [Module R Q] [Module T Q] [Module Sᵐᵒᵖ Q]
+variable [SMulCommClass T Sᵐᵒᵖ Q] [IsScalarTower R T Q] [IsScalarTower R Sᵐᵒᵖ Q]
+variable [AddCommGroup M] [Module R M] [Module S M] [Module Sᵐᵒᵖ M]
+variable [SMulCommClass S Sᵐᵒᵖ M] [IsScalarTower R S M] [IsScalarTower R Sᵐᵒᵖ M]
+variable [SMulCommClass R S M] [SMulCommClass R Sᵐᵒᵖ M]
+variable [Module (SEnv R S) M] [IsScalarTower R (SEnv R S) M]
+
+variable (C : MoritaContext (R := R) (S := S) (T := T) P Q)
+
+/-- Left scalar multiplication, as an `R`-linear endomorphism. -/
+noncomputable def collapseLeft : S →ₗ[R] Module.End R M :=
+  (Algebra.lsmul R R M).toLinearMap
+
+/-- Right scalar multiplication, as an `R`-linear endomorphism. -/
+noncomputable def collapseRight : S →ₗ[R] Module.End R M :=
+  (Algebra.lsmul R R M : Sᵐᵒᵖ →ₐ[R] Module.End R M).toLinearMap.comp
+    (MulOpposite.opLinearEquiv R : S ≃ₗ[R] Sᵐᵒᵖ).toLinearMap
+
+/-- The pairing followed by the right action. -/
+noncomputable def collapseRightPair : P →ₗ[R] Q →ₗ[R] Module.End R M :=
+  LinearMap.compr₂ C.pairPS (collapseRight (R := R) (M := M))
+
+/-- Collapse the three innermost positions, leaving the last `Q`. -/
+noncomputable def collapseInnerCurried (p : P) : Q →ₗ[R]
+    balancedTensor (R := R) S M P →ₗ[R] Q →ₗ[R] M := by
+  let ip : Q → (balancedTensor (R := R) S M P →ₗ[R] Q →ₗ[R] M) := fun q => by
+    let f : M →ₗ[R] P →ₗ[R] Q →ₗ[R] M := LinearMap.mk₂ R
+      (fun m p' => (LinearMap.applyₗ (collapseLeft (R := R) (C.pairPS p q) m)).comp
+        (collapseRightPair C p'))
+      (by
+        intro m₁ m₂ p'
+        apply LinearMap.ext
+        intro q'
+        change MulOpposite.op (C.pairPS p' q') • (C.pairPS p q • (m₁ + m₂)) =
+          MulOpposite.op (C.pairPS p' q') • (C.pairPS p q • m₁) +
+            MulOpposite.op (C.pairPS p' q') • (C.pairPS p q • m₂)
+        rw [smul_add, smul_add])
+      (by
+        intro r m p'
+        apply LinearMap.ext
+        intro q'
+        change MulOpposite.op (C.pairPS p' q') • (C.pairPS p q • (r • m)) =
+          r • (MulOpposite.op (C.pairPS p' q') • (C.pairPS p q • m))
+        rw [← smul_comm r (C.pairPS p q) m,
+          ← smul_comm r (MulOpposite.op (C.pairPS p' q')) (C.pairPS p q • m)])
+      (by
+        intro m p₁ p₂
+        apply LinearMap.ext
+        intro q'
+        change MulOpposite.op (C.pairPS (p₁ + p₂) q') • (C.pairPS p q • m) =
+          MulOpposite.op (C.pairPS p₁ q') • (C.pairPS p q • m) +
+            MulOpposite.op (C.pairPS p₂ q') • (C.pairPS p q • m)
+        simp only [map_add, LinearMap.add_apply, MulOpposite.op_add, add_smul])
+      (by
+        intro r m p'
+        apply LinearMap.ext
+        intro q'
+        change MulOpposite.op (C.pairPS (r • p') q') • (C.pairPS p q • m) =
+          r • (MulOpposite.op (C.pairPS p' q') • (C.pairPS p q • m))
+        simp only [map_smul, LinearMap.smul_apply, MulOpposite.op_smul, smul_assoc])
+    apply balancedTensorLinearMap (A := S) f
+    intro m a p'
+    apply LinearMap.ext
+    intro q'
+    change MulOpposite.op (C.pairPS p' q') •
+        (C.pairPS p q • (MulOpposite.op a • m)) =
+      MulOpposite.op (C.pairPS (a • p') q') • (C.pairPS p q • m)
+    rw [C.pairPS_smul_left, MulOpposite.op_mul, mul_smul]
+    exact congrArg (MulOpposite.op (C.pairPS p' q') • ·)
+      (SMulCommClass.smul_comm (C.pairPS p q) (MulOpposite.op a) m)
+  refine
+    { toFun := ip
+      map_add' := ?_
+      map_smul' := ?_ }
+  · intro q₁ q₂
+    apply LinearMap.ext
+    intro z
+    apply LinearMap.ext
+    intro q'
+    induction z using Quotient.inductionOn' with
+    | h z =>
+      induction z using TensorProduct.inductionOn with
+      | tmul m p' =>
+        dsimp only [ip]
+        change MulOpposite.op (C.pairPS p' q') • (C.pairPS p (q₁ + q₂) • m) =
+          MulOpposite.op (C.pairPS p' q') • (C.pairPS p q₁ • m) +
+            MulOpposite.op (C.pairPS p' q') • (C.pairPS p q₂ • m)
+        rw [map_add, add_smul, smul_add]
+      | add z w ihz ihw =>
+        change ip (q₁ + q₂) (balMk (R := R) S M P z) q' =
+          (ip q₁ + ip q₂) (balMk (R := R) S M P z) q' at ihz
+        change ip (q₁ + q₂) (balMk (R := R) S M P w) q' =
+          (ip q₁ + ip q₂) (balMk (R := R) S M P w) q' at ihw
+        change ip (q₁ + q₂) (balMk (R := R) S M P (z + w)) q' =
+          (ip q₁ + ip q₂) (balMk (R := R) S M P (z + w)) q'
+        calc
+          _ = ip (q₁ + q₂) (balMk (R := R) S M P z + balMk (R := R) S M P w) q' := by
+            rw [balMk_add]
+          _ = (ip (q₁ + q₂) (balMk (R := R) S M P z) +
+              ip (q₁ + q₂) (balMk (R := R) S M P w)) q' := by rw [map_add]
+          _ = ip (q₁ + q₂) (balMk (R := R) S M P z) q' +
+              ip (q₁ + q₂) (balMk (R := R) S M P w) q' := rfl
+          _ = (ip q₁ + ip q₂) (balMk (R := R) S M P z) q' +
+              (ip q₁ + ip q₂) (balMk (R := R) S M P w) q' := congrArg₂ (· + ·) ihz ihw
+          _ = (ip q₁ + ip q₂) (balMk (R := R) S M P z + balMk (R := R) S M P w) q' := by
+            simp only [map_add, LinearMap.add_apply]
+          _ = _ := by rw [balMk_add]
+  · intro r q
+    apply LinearMap.ext
+    intro z
+    apply LinearMap.ext
+    intro q'
+    induction z using Quotient.inductionOn' with
+    | h z =>
+      induction z using TensorProduct.inductionOn with
+      | tmul m p' =>
+        dsimp only [ip]
+        change MulOpposite.op (C.pairPS p' q') • (C.pairPS p (r • q) • m) =
+          r • (MulOpposite.op (C.pairPS p' q') • (C.pairPS p q • m))
+        rw [map_smul, smul_assoc,
+          ← smul_comm r (MulOpposite.op (C.pairPS p' q')) (C.pairPS p q • m)]
+      | add z w ihz ihw =>
+        change ip (r • q) (balMk (R := R) S M P z) q' =
+          (r • ip q) (balMk (R := R) S M P z) q' at ihz
+        change ip (r • q) (balMk (R := R) S M P w) q' =
+          (r • ip q) (balMk (R := R) S M P w) q' at ihw
+        change ip (r • q) (balMk (R := R) S M P (z + w)) q' =
+          (r • ip q) (balMk (R := R) S M P (z + w)) q'
+        calc
+          _ = ip (r • q) (balMk (R := R) S M P z + balMk (R := R) S M P w) q' := by
+            rw [balMk_add]
+          _ = (ip (r • q) (balMk (R := R) S M P z) +
+              ip (r • q) (balMk (R := R) S M P w)) q' := by rw [map_add]
+          _ = ip (r • q) (balMk (R := R) S M P z) q' +
+              ip (r • q) (balMk (R := R) S M P w) q' := rfl
+          _ = (r • ip q) (balMk (R := R) S M P z) q' +
+              (r • ip q) (balMk (R := R) S M P w) q' := congrArg₂ (· + ·) ihz ihw
+          _ = (r • ip q) (balMk (R := R) S M P z + balMk (R := R) S M P w) q' := by
+            simp only [map_add, LinearMap.add_apply]
+          _ = _ := by rw [balMk_add]
+
+@[simp] lemma collapseInnerCurried_pure (C : MoritaContext (R := R) (S := S) (T := T) P Q)
+    (p : P) (q : Q) (m : M) (p' : P) (q' : Q) :
+    collapseInnerCurried C p q (balMk (R := R) S M P (m ⊗ₜ[R] p')) q' =
+      MulOpposite.op (C.pairPS p' q') • (C.pairPS p q • m) := rfl
+
+/-- Collapse `Q ⊗_S (M ⊗_S P)`, leaving the final `Q`. -/
+noncomputable def collapseFMCurried (p : P) :
+    balancedTensor (R := R) S Q (balancedTensor (R := R) S M P) →ₗ[R] Q →ₗ[R] M := by
+  apply balancedTensorLinearMap (A := S) (collapseInnerCurried C p)
+  intro q s z
+  apply LinearMap.ext
+  intro q'
+  letI : Module S (balancedTensor (R := R) S M P) :=
+    balancedTensorModuleLeft (R := R) (A := S) (B := S) (M := M) (N := P)
+  induction z using Quotient.inductionOn' with
+  | h z =>
+    induction z using TensorProduct.inductionOn with
+    | tmul m p' =>
+      change MulOpposite.op (C.pairPS p' q') • (C.pairPS p (MulOpposite.op s • q) • m) =
+        collapseInnerCurried C p q
+          (balancedTensorSMulLeft (R := R) (A := S) (B := S) (M := M) (N := P) s
+            (balMk (R := R) S M P (m ⊗ₜ[R] p'))) q'
+      rw [balancedTensorSMulLeft_balMk_tmul, collapseInnerCurried_pure,
+        C.pairPS_smul_right, mul_smul]
+    | add z w ihz ihw =>
+      change collapseInnerCurried C p (MulOpposite.op s • q)
+          (balMk (R := R) S M P (z + w)) q' =
+        collapseInnerCurried C p q (s • balMk (R := R) S M P (z + w)) q'
+      change collapseInnerCurried C p (MulOpposite.op s • q) (balMk (R := R) S M P z) q' =
+          collapseInnerCurried C p q (s • balMk (R := R) S M P z) q' at ihz
+      change collapseInnerCurried C p (MulOpposite.op s • q) (balMk (R := R) S M P w) q' =
+          collapseInnerCurried C p q (s • balMk (R := R) S M P w) q' at ihw
+      rw [balMk_add, smul_add, map_add, map_add]
+      exact congrArg₂ (· + ·) ihz ihw
+
+@[simp] lemma collapseFMCurried_pure (C : MoritaContext (R := R) (S := S) (T := T) P Q)
+    (p : P) (q : Q) (m : M) (p' : P) (q' : Q) :
+    collapseFMCurried C p (balMk (R := R) S Q (balancedTensor (R := R) S M P)
+      (q ⊗ₜ[R] balMk (R := R) S M P (m ⊗ₜ[R] p'))) q' =
+      MulOpposite.op (C.pairPS p' q') • (C.pairPS p q • m) := rfl
+
+/-- Collapse `(Q ⊗_S (M ⊗_S P)) ⊗_T Q`, with `P` still free. -/
+noncomputable def collapseWCurried (p : P) :
+    balancedTensor (R := R) T
+      (balancedTensor (R := R) S Q (balancedTensor (R := R) S M P)) Q →ₗ[R] M := by
+  letI hInnerTop : Module Tᵐᵒᵖ (balancedTensor (R := R) S M P) :=
+    balancedTensorModuleRight (R := R) (A := S) (B := Tᵐᵒᵖ) (M := M) (N := P)
+  letI hInnerTowerTop : IsScalarTower R Tᵐᵒᵖ (balancedTensor (R := R) S M P) :=
+    balancedTensor_isScalarTower_right (R := R) (A := S) (B := Tᵐᵒᵖ) (M := M) (N := P)
+  letI hInnerComm : SMulCommClass S Tᵐᵒᵖ (balancedTensor (R := R) S M P) :=
+    balancedTensor_smulCommClass_left_right (R := R) (A := S) (B := S) (C := Tᵐᵒᵖ)
+      (M := M) (N := P)
+  letI hFRight : Module Tᵐᵒᵖ
+      (balancedTensor (R := R) S Q (balancedTensor (R := R) S M P)) :=
+    balancedTensorModuleRight (R := R) (A := S) (B := Tᵐᵒᵖ) (M := Q)
+      (N := balancedTensor (R := R) S M P)
+  apply balancedTensorLinearMap (A := T) (collapseFMCurried C p)
+  intro z t q'
+  induction z using Quotient.inductionOn' with
+  | h z =>
+    induction z using TensorProduct.inductionOn with
+    | tmul q i =>
+      change collapseFMCurried C p
+          (balancedTensorSMulRight (R := R) (A := S) (B := Tᵐᵒᵖ) (M := Q) (N := _)
+            (MulOpposite.op t) (balMk (R := R) S Q _ (q ⊗ₜ[R] i))) q' =
+        collapseFMCurried C p (balMk (R := R) S Q _ (q ⊗ₜ[R] i)) (t • q')
+      rw [balancedTensorSMulRight_tmul]
+      induction i using Quotient.inductionOn' with
+      | h i =>
+        induction i using TensorProduct.inductionOn with
+        | tmul m p' =>
+          change collapseFMCurried C p (balMk (R := R) S Q _
+            (q ⊗ₜ[R] balancedTensorSMulRight (R := R) (A := S) (B := Tᵐᵒᵖ) (M := M) (N := P)
+              (MulOpposite.op t) (balMk (R := R) S M P (m ⊗ₜ[R] p')))) q' = _
+          rw [balancedTensorSMulRight_tmul, collapseFMCurried_pure]
+          change MulOpposite.op (C.pairPS (MulOpposite.op t • p') q') • (C.pairPS p q • m) =
+            MulOpposite.op (C.pairPS p' (t • q')) • (C.pairPS p q • m)
+          rw [C.pairPS_balanced]
+        | add i j ihi ihj =>
+          change collapseFMCurried C p (balMk (R := R) S Q _
+            (q ⊗ₜ[R] (MulOpposite.op t • balMk (R := R) S M P (i + j)))) q' =
+          collapseFMCurried C p (balMk (R := R) S Q _
+            (q ⊗ₜ[R] balMk (R := R) S M P (i + j))) (t • q')
+          rw [balMk_add, smul_add, TensorProduct.tmul_add, balMk_add, map_add,
+            TensorProduct.tmul_add, balMk_add, map_add]
+          exact congrArg₂ (· + ·) ihi ihj
+    | add z w ihz ihw =>
+      change collapseFMCurried C p (MulOpposite.op t • balMk (R := R) S Q _ (z + w)) q' =
+        collapseFMCurried C p (balMk (R := R) S Q _ (z + w)) (t • q')
+      rw [balMk_add, smul_add, map_add, map_add]
+      exact congrArg₂ (· + ·) ihz ihw
+
+end CollapseConstruction
+end Research.TwistedKahler.Morita
+
+namespace Research.TwistedKahler
+
+open scoped TensorProduct
+open MulOpposite
+
+variable {R : Type u} [CommRing R]
+
+/-- Induction on a balanced tensor using pure tensors and addition. -/
+lemma balancedTensor_ind {A M N : Type u} [Ring A] [Algebra R A]
+    [AddCommGroup M] [Module R M] [Module Aᵐᵒᵖ M]
+    [AddCommGroup N] [Module R N] [Module A N]
+    {motive : balancedTensor (R := R) A M N → Prop}
+    (pure : ∀ (m : M) (n : N), motive (balMk (R := R) A M N (m ⊗ₜ[R] n)))
+    (add : ∀ z w, motive z → motive w → motive (z + w)) :
+    ∀ x, motive x := by
+  intro x
+  induction x using Quotient.inductionOn' with
+  | h z =>
+    induction z using TensorProduct.inductionOn with
+    | tmul m n => exact pure m n
+    | add z w ihz ihw =>
+      change motive (balMk (R := R) A M N (z + w))
+      rw [balMk_add]
+      exact add _ _ ihz ihw
+
+end Research.TwistedKahler
+
+namespace Research.TwistedKahler.Morita
+
+open scoped TensorProduct
+open MulOpposite
+
+universe u
+
+variable {R : Type u} [CommRing R]
+variable {S : Type u} [Ring S] [Algebra R S]
+variable {T : Type u} [Ring T] [Algebra R T]
+variable {P Q M : Type u}
+variable [AddCommGroup P] [Module R P] [Module S P] [Module Tᵐᵒᵖ P]
+variable [SMulCommClass S Tᵐᵒᵖ P] [IsScalarTower R S P] [IsScalarTower R Tᵐᵒᵖ P]
+variable [AddCommGroup Q] [Module R Q] [Module T Q] [Module Sᵐᵒᵖ Q]
+variable [SMulCommClass T Sᵐᵒᵖ Q] [IsScalarTower R T Q] [IsScalarTower R Sᵐᵒᵖ Q]
+variable [AddCommGroup M] [Module R M] [Module S M] [Module Sᵐᵒᵖ M]
+variable [SMulCommClass S Sᵐᵒᵖ M] [IsScalarTower R S M] [IsScalarTower R Sᵐᵒᵖ M]
+variable [SMulCommClass R S M] [SMulCommClass R Sᵐᵒᵖ M]
+variable [Module (SEnv R S) M] [IsScalarTower R (SEnv R S) M]
+variable (C : MoritaContext (R := R) (S := S) (T := T) P Q)
+
+local notation "I" => balancedTensor (R := R) S M P
+local notation "F" => balancedTensor (R := R) S Q I
+local notation "W" => balancedTensor (R := R) T F Q
+
+@[simp] lemma collapseWCurried_pure (C : MoritaContext (R := R) (S := S) (T := T) P Q)
+    (p : P) (q : Q) (m : M) (p' : P) (q' : Q) :
+    collapseWCurried C p (balMk (R := R) T F Q
+      (balMk (R := R) S Q I (q ⊗ₜ[R] balMk (R := R) S M P (m ⊗ₜ[R] p')) ⊗ₜ[R] q')) =
+      MulOpposite.op (C.pairPS p' q') • (C.pairPS p q • m) := rfl
+
+/-- The full collapse map, with its dependence on `P` bundled linearly. -/
+noncomputable def collapseWholeCurried : P →ₗ[R] W →ₗ[R] M := by
+  let wp : P → W →ₗ[R] M := fun p => collapseWCurried C p
+  have hadd : ∀ p₁ p₂ : P, wp (p₁ + p₂) = wp p₁ + wp p₂ := by
+    intro p₁ p₂
+    apply LinearMap.ext
+    intro z
+    refine balancedTensor_ind (motive := fun z => wp (p₁ + p₂) z = (wp p₁ + wp p₂) z) ?_ ?_ z
+    · intro z q'
+      refine balancedTensor_ind (motive := fun z =>
+        wp (p₁ + p₂) (balMk (R := R) T F Q (z ⊗ₜ[R] q')) =
+          (wp p₁ + wp p₂) (balMk (R := R) T F Q (z ⊗ₜ[R] q'))) ?_ ?_ z
+      · intro q i
+        refine balancedTensor_ind (motive := fun i =>
+          wp (p₁ + p₂) (balMk (R := R) T F Q
+            (balMk (R := R) S Q I (q ⊗ₜ[R] i) ⊗ₜ[R] q')) =
+            (wp p₁ + wp p₂) (balMk (R := R) T F Q
+              (balMk (R := R) S Q I (q ⊗ₜ[R] i) ⊗ₜ[R] q'))) ?_ ?_ i
+        · intro m p'
+          change MulOpposite.op (C.pairPS p' q') • (C.pairPS (p₁ + p₂) q • m) =
+            MulOpposite.op (C.pairPS p' q') • (C.pairPS p₁ q • m) +
+              MulOpposite.op (C.pairPS p' q') • (C.pairPS p₂ q • m)
+          simp only [map_add, LinearMap.add_apply, add_smul, smul_add]
+        · intro i j ihi ihj
+          simp only [wp, TensorProduct.tmul_add, TensorProduct.add_tmul, balMk_add, map_add, LinearMap.add_apply]
+          exact congrArg₂ (· + ·) ihi ihj
+      · intro z w ihz ihw
+        simp only [wp, TensorProduct.tmul_add, TensorProduct.add_tmul, balMk_add, map_add, LinearMap.add_apply]
+        exact congrArg₂ (· + ·) ihz ihw
+    · intro z w ihz ihw
+      simp only [wp, balMk_add, map_add, LinearMap.add_apply]
+      exact congrArg₂ (· + ·) ihz ihw
+  have hsmul : ∀ (r : R) (p : P), wp (r • p) = r • wp p := by
+    intro r p
+    apply LinearMap.ext
+    intro z
+    refine balancedTensor_ind (motive := fun z => wp (r • p) z = (r • wp p) z) ?_ ?_ z
+    · intro z q'
+      refine balancedTensor_ind (motive := fun z =>
+        wp (r • p) (balMk (R := R) T F Q (z ⊗ₜ[R] q')) =
+          (r • wp p) (balMk (R := R) T F Q (z ⊗ₜ[R] q'))) ?_ ?_ z
+      · intro q i
+        refine balancedTensor_ind (motive := fun i =>
+          wp (r • p) (balMk (R := R) T F Q
+            (balMk (R := R) S Q I (q ⊗ₜ[R] i) ⊗ₜ[R] q')) =
+            (r • wp p) (balMk (R := R) T F Q
+              (balMk (R := R) S Q I (q ⊗ₜ[R] i) ⊗ₜ[R] q'))) ?_ ?_ i
+        · intro m p'
+          change MulOpposite.op (C.pairPS p' q') • (C.pairPS (r • p) q • m) =
+            r • (MulOpposite.op (C.pairPS p' q') • (C.pairPS p q • m))
+          simp only [map_smul, LinearMap.smul_apply, smul_assoc]
+          exact (smul_comm r (MulOpposite.op (C.pairPS p' q')) (C.pairPS p q • m)).symm
+        · intro i j ihi ihj
+          simp only [wp, TensorProduct.tmul_add, TensorProduct.add_tmul, balMk_add, map_add, LinearMap.add_apply]
+          exact congrArg₂ (· + ·) ihi ihj
+      · intro z w ihz ihw
+        simp only [wp, TensorProduct.tmul_add, TensorProduct.add_tmul, balMk_add, map_add, LinearMap.add_apply]
+        exact congrArg₂ (· + ·) ihz ihw
+    · intro z w ihz ihw
+      simp only [wp, balMk_add, map_add, LinearMap.add_apply]
+      exact congrArg₂ (· + ·) ihz ihw
+  exact { toFun := wp, map_add' := hadd, map_smul' := hsmul }
+
+end Research.TwistedKahler.Morita
+
+namespace Research.TwistedKahler.Morita
+
+open scoped TensorProduct
+open MulOpposite
+
+universe u
+
+variable {R : Type u} [CommRing R]
+variable {S : Type u} [Ring S] [Algebra R S]
+variable {T : Type u} [Ring T] [Algebra R T]
+variable {P Q M : Type u}
+variable [AddCommGroup P] [Module R P] [Module S P] [Module Tᵐᵒᵖ P]
+variable [SMulCommClass S Tᵐᵒᵖ P] [IsScalarTower R S P] [IsScalarTower R Tᵐᵒᵖ P]
+variable [AddCommGroup Q] [Module R Q] [Module T Q] [Module Sᵐᵒᵖ Q]
+variable [SMulCommClass T Sᵐᵒᵖ Q] [IsScalarTower R T Q] [IsScalarTower R Sᵐᵒᵖ Q]
+variable [AddCommGroup M] [Module R M] [Module S M] [Module Sᵐᵒᵖ M]
+variable [SMulCommClass S Sᵐᵒᵖ M] [IsScalarTower R S M] [IsScalarTower R Sᵐᵒᵖ M]
+variable [SMulCommClass R S M] [SMulCommClass R Sᵐᵒᵖ M]
+variable [Module (SEnv R S) M] [IsScalarTower R (SEnv R S) M]
+variable (C : MoritaContext (R := R) (S := S) (T := T) P Q)
+
+local notation "I" => balancedTensor (R := R) S M P
+local notation "F" => balancedTensor (R := R) S Q I
+local notation "W" => balancedTensor (R := R) T F Q
+
+/-- The `R`-linear collapse of `G(F(M))` back onto `M`. -/
+noncomputable def collapseR : balancedTensor (R := R) T P W →ₗ[R] M := by
+  letI hInnerTop : Module Tᵐᵒᵖ (balancedTensor (R := R) S M P) :=
+    balancedTensorModuleRight (R := R) (A := S) (B := Tᵐᵒᵖ) (M := M) (N := P)
+  letI hInnerTowerTop : IsScalarTower R Tᵐᵒᵖ (balancedTensor (R := R) S M P) :=
+    balancedTensor_isScalarTower_right (R := R) (A := S) (B := Tᵐᵒᵖ) (M := M) (N := P)
+  letI hInnerComm : SMulCommClass S Tᵐᵒᵖ (balancedTensor (R := R) S M P) :=
+    balancedTensor_smulCommClass_left_right (R := R) (A := S) (B := S) (C := Tᵐᵒᵖ)
+      (M := M) (N := P)
+  letI hFLeft : Module T F :=
+    balancedTensorModuleLeft (R := R) (A := S) (B := T) (M := Q) (N := I)
+  letI hFRight : Module Tᵐᵒᵖ F :=
+    fobjModuleRight (R := R) (S := S) (T := T) (P := P) (Q := Q) (M := M)
+  letI hFTowerT : IsScalarTower R T F :=
+    balancedTensor_isScalarTower_left (R := R) (A := S) (B := T) (M := Q) (N := I)
+  letI hFTowerTop : IsScalarTower R Tᵐᵒᵖ F :=
+    balancedTensor_isScalarTower_right (R := R) (A := S) (B := Tᵐᵒᵖ) (M := Q) (N := I)
+  letI hFComm : SMulCommClass T Tᵐᵒᵖ F :=
+    balancedTensor_smulCommClass_left_right (R := R) (A := S) (B := T) (C := Tᵐᵒᵖ)
+      (M := Q) (N := I)
+  letI hWLeft : Module T W :=
+    balancedTensorModuleLeft (R := R) (A := T) (B := T) (M := F) (N := Q)
+  apply balancedTensorLinearMap (R := R) (A := T) (M := P) (N := W) (B := M)
+    (collapseWholeCurried C)
+  intro p t z
+  refine balancedTensor_ind (motive := fun z =>
+    collapseWholeCurried C (MulOpposite.op t • p) z = collapseWholeCurried C p
+      (balancedTensorSMulLeft (R := R) (A := T) (B := T) (M := F) (N := Q) t z)) ?_ ?_ z
+  · intro z q'
+    change collapseWholeCurried C (MulOpposite.op t • p)
+        (balMk (R := R) T F Q (z ⊗ₜ[R] q')) =
+      collapseWholeCurried C p
+        (balancedTensorSMulLeft (R := R) (A := T) (B := T) (M := F) (N := Q) t
+          (balMk (R := R) T F Q (z ⊗ₜ[R] q')))
+    rw [balancedTensorSMulLeft_balMk_tmul]
+    refine balancedTensor_ind (motive := fun z =>
+      collapseWholeCurried C (MulOpposite.op t • p) (balMk (R := R) T F Q (z ⊗ₜ[R] q')) =
+        collapseWholeCurried C p (balMk (R := R) T F Q ((t • z) ⊗ₜ[R] q'))) ?_ ?_ z
+    · intro q i
+      change collapseWholeCurried C (MulOpposite.op t • p) (balMk (R := R) T F Q
+          (balMk (R := R) S Q I (q ⊗ₜ[R] i) ⊗ₜ[R] q')) =
+        collapseWholeCurried C p (balMk (R := R) T F Q
+          (balancedTensorSMulLeft (R := R) (A := S) (B := T) (M := Q) (N := I) t
+            (balMk (R := R) S Q I (q ⊗ₜ[R] i)) ⊗ₜ[R] q'))
+      rw [balancedTensorSMulLeft_balMk_tmul]
+      refine balancedTensor_ind (motive := fun i =>
+        collapseWholeCurried C (MulOpposite.op t • p) (balMk (R := R) T F Q
+          (balMk (R := R) S Q I (q ⊗ₜ[R] i) ⊗ₜ[R] q')) =
+        collapseWholeCurried C p (balMk (R := R) T F Q
+          (balMk (R := R) S Q I ((t • q) ⊗ₜ[R] i) ⊗ₜ[R] q'))) ?_ ?_ i
+      · intro m p'
+        change MulOpposite.op (C.pairPS p' q') •
+            (C.pairPS (MulOpposite.op t • p) q • m) =
+          MulOpposite.op (C.pairPS p' q') • (C.pairPS p (t • q) • m)
+        rw [C.pairPS_balanced]
+      · intro i j ihi ihj
+        simp only [TensorProduct.tmul_add, balMk_add, map_add]
+        exact congrArg₂ (· + ·) ihi ihj
+    · intro z w ihz ihw
+      simp only [balMk_add, smul_add, TensorProduct.add_tmul, map_add]
+      exact congrArg₂ (· + ·) ihz ihw
+  · intro z w ihz ihw
+    rw [map_add, balancedTensorSMulLeft_add, map_add]
+    exact congrArg₂ (· + ·) ihz ihw
+
+@[simp] lemma collapseR_pure (p : P) (q : Q) (m : M) (p' : P) (q' : Q) :
+    collapseR C (balMk (R := R) T P W
+      (p ⊗ₜ[R] balMk (R := R) T F Q
+        (balMk (R := R) S Q I (q ⊗ₜ[R] balMk (R := R) S M P (m ⊗ₜ[R] p')) ⊗ₜ[R] q'))) =
+      MulOpposite.op (C.pairPS p' q') • (C.pairPS p q • m) := rfl
+
+end Research.TwistedKahler.Morita
+
+
+namespace Research.TwistedKahler.Morita
+
+open scoped TensorProduct
+open MulOpposite
+
+universe u
+
+variable {R : Type u} [CommRing R]
+variable {S : Type u} [Ring S] [Algebra R S]
+variable {T : Type u} [Ring T] [Algebra R T]
+variable {P Q M : Type u}
+variable [AddCommGroup P] [Module R P] [Module S P] [Module Tᵐᵒᵖ P]
+variable [SMulCommClass S Tᵐᵒᵖ P] [IsScalarTower R S P] [IsScalarTower R Tᵐᵒᵖ P]
+variable [AddCommGroup Q] [Module R Q] [Module T Q] [Module Sᵐᵒᵖ Q]
+variable [SMulCommClass T Sᵐᵒᵖ Q] [IsScalarTower R T Q] [IsScalarTower R Sᵐᵒᵖ Q]
+variable [AddCommGroup M] [Module R M] [Module S M] [Module Sᵐᵒᵖ M]
+variable [SMulCommClass S Sᵐᵒᵖ M] [IsScalarTower R S M] [IsScalarTower R Sᵐᵒᵖ M]
+variable [SMulCommClass R S M] [SMulCommClass R Sᵐᵒᵖ M]
+variable [Module (SEnv R S) M] [IsScalarTower R (SEnv R S) M]
+variable (C : MoritaContext (R := R) (S := S) (T := T) P Q)
+
+local notation "I" => balancedTensor (R := R) S M P
+local notation "F" => balancedTensor (R := R) S Q I
+local notation "W" => balancedTensor (R := R) T F Q
+local notation "GF" => balancedTensor (R := R) T P W
+
+@[simp] lemma fmap_pure
+    (hleft : ∀ (a : S) (m : M), a • m = (a ⊗ₜ[R] (1 : Sᵐᵒᵖ)) • m)
+    (hright : ∀ (a : Sᵐᵒᵖ) (m : M), a • m = ((1 : S) ⊗ₜ[R] a) • m)
+    (f : Module.End (SEnv R S) M) (q : Q) (m : M) (p : P) :
+    fmap (R := R) (S := S) (T := T) (P := P) (Q := Q) hleft hright f
+        (balMk (R := R) S Q I (q ⊗ₜ[R] balMk (R := R) S M P (m ⊗ₜ[R] p))) =
+      balMk (R := R) S Q I (q ⊗ₜ[R] balMk (R := R) S M P (f m ⊗ₜ[R] p)) := rfl
+
+lemma collapseR_unitInsertRaw (z w : P ⊗[R] Q) (m : M) :
+    collapseR C (unitInsertRaw (R := R) (S := S) (T := T) (M := M) z w m) =
+      MulOpposite.op (TensorProduct.lift C.pairPS w) •
+        ((TensorProduct.lift C.pairPS z) • m) := by
+  induction z using TensorProduct.inductionOn with
+  | tmul p q =>
+    induction w using TensorProduct.inductionOn with
+    | tmul p' q' => rfl
+    | add w₁ w₂ ihw₁ ihw₂ =>
+      simp only [map_add, LinearMap.add_apply, MulOpposite.op_add, add_smul,
+        ihw₁, ihw₂]
+  | add z₁ z₂ ihz₁ ihz₂ =>
+    simp only [map_add, LinearMap.add_apply, add_smul, smul_add, ihz₁, ihz₂]
+
+@[simp] lemma collapseR_unitSection (m : M) :
+    collapseR C (unitSectionR C m) = m := by
+  rw [unitSectionR, collapseR_unitInsertRaw, pairPS_pairPSUnitRaw,
+    MulOpposite.op_one, one_smul, one_smul]
+
+lemma balMk_balance {A M N : Type u} [Ring A] [Algebra R A]
+    [AddCommGroup M] [Module R M] [Module Aᵐᵒᵖ M]
+    [AddCommGroup N] [Module R N] [Module A N]
+    (m : M) (a : A) (n : N) :
+    balMk (R := R) A M N ((MulOpposite.op a • m) ⊗ₜ[R] n) =
+      balMk (R := R) A M N (m ⊗ₜ[R] (a • n)) := by
+  apply Quotient.sound'
+  apply (mem_bal_leftRel_iff A M N _ _).mpr
+  exact Submodule.subset_span ⟨(m, n, a), rfl⟩
+
+lemma sandwich_collapse_middle (q : Q) (p₀ : P) (q₀ : Q) (p : P) (y : F) :
+    balMk (R := R) S Q I (q ⊗ₜ[R]
+        balMk (R := R) S M P
+          (collapseWholeCurried C p₀ (balMk (R := R) T F Q (y ⊗ₜ[R] q₀)) ⊗ₜ[R] p)) =
+      C.pairQP q p₀ • (MulOpposite.op (C.pairQP q₀ p) • y) := by
+  refine balancedTensor_ind (motive := fun y =>
+    balMk (R := R) S Q I (q ⊗ₜ[R]
+        balMk (R := R) S M P
+          (collapseWholeCurried C p₀ (balMk (R := R) T F Q (y ⊗ₜ[R] q₀)) ⊗ₜ[R] p)) =
+      C.pairQP q p₀ • (MulOpposite.op (C.pairQP q₀ p) • y)) ?_ ?_ y
+  · intro q₁ i
+    refine balancedTensor_ind (motive := fun i =>
+      balMk (R := R) S Q I (q ⊗ₜ[R]
+        balMk (R := R) S M P
+          (collapseWholeCurried C p₀ (balMk (R := R) T F Q
+            (balMk (R := R) S Q I (q₁ ⊗ₜ[R] i) ⊗ₜ[R] q₀)) ⊗ₜ[R] p)) =
+        C.pairQP q p₀ • (MulOpposite.op (C.pairQP q₀ p) •
+          balMk (R := R) S Q I (q₁ ⊗ₜ[R] i))) ?_ ?_ i
+    · intro m p₁
+      change balMk (R := R) S Q I (q ⊗ₜ[R]
+        balMk (R := R) S M P
+          (MulOpposite.op (C.pairPS p₁ q₀) • (C.pairPS p₀ q₁ • m) ⊗ₜ[R] p)) = _
+      have hcomm :
+          MulOpposite.op (C.pairPS p₁ q₀) • (C.pairPS p₀ q₁ • m) =
+            C.pairPS p₀ q₁ • (MulOpposite.op (C.pairPS p₁ q₀) • m) :=
+        (SMulCommClass.smul_comm (α := M) (C.pairPS p₀ q₁)
+          (MulOpposite.op (C.pairPS p₁ q₀)) m).symm
+      calc
+        balMk (R := R) S Q I (q ⊗ₜ[R]
+            balMk (R := R) S M P
+              (MulOpposite.op (C.pairPS p₁ q₀) • (C.pairPS p₀ q₁ • m) ⊗ₜ[R] p)) =
+            balMk (R := R) S Q I (q ⊗ₜ[R]
+              balMk (R := R) S M P
+                (C.pairPS p₀ q₁ • (MulOpposite.op (C.pairPS p₁ q₀) • m) ⊗ₜ[R] p)) :=
+          congrArg (fun x : M => balMk (R := R) S Q I (q ⊗ₜ[R]
+            balMk (R := R) S M P (x ⊗ₜ[R] p))) hcomm
+        _ =
+            balMk (R := R) S Q I (MulOpposite.op (C.pairPS p₀ q₁) • q ⊗ₜ[R]
+              balMk (R := R) S M P (MulOpposite.op (C.pairPS p₁ q₀) • m ⊗ₜ[R] p)) := by
+          refine Eq.trans ?_ (balMk_balance (R := R) (A := S) (M := Q) (N := I)
+            q (C.pairPS p₀ q₁)
+            (balMk (R := R) S M P (MulOpposite.op (C.pairPS p₁ q₀) • m ⊗ₜ[R] p))).symm
+          exact congrArg (fun i : I => balMk (R := R) S Q I (q ⊗ₜ[R] i))
+            (balancedTensorSMulLeft_balMk_tmul (R := R) (A := S) (B := S)
+              (C.pairPS p₀ q₁) (MulOpposite.op (C.pairPS p₁ q₀) • m) p).symm
+        _ = balMk (R := R) S Q I ((C.pairQP q p₀ • q₁) ⊗ₜ[R]
+              balMk (R := R) S M P (MulOpposite.op (C.pairPS p₁ q₀) • m ⊗ₜ[R] p)) := by
+          exact congrArg (fun x : Q => balMk (R := R) S Q I (x ⊗ₜ[R]
+            balMk (R := R) S M P (MulOpposite.op (C.pairPS p₁ q₀) • m ⊗ₜ[R] p)))
+            (C.assoc2 q p₀ q₁).symm
+        _ = balMk (R := R) S Q I ((C.pairQP q p₀ • q₁) ⊗ₜ[R]
+              balMk (R := R) S M P (m ⊗ₜ[R] (C.pairPS p₁ q₀ • p))) :=
+          congrArg (fun i : I => balMk (R := R) S Q I ((C.pairQP q p₀ • q₁) ⊗ₜ[R] i))
+            (balMk_balance (R := R) (A := S) (M := M) (N := P)
+              m (C.pairPS p₁ q₀) p)
+        _ = balMk (R := R) S Q I ((C.pairQP q p₀ • q₁) ⊗ₜ[R]
+              balMk (R := R) S M P
+                (m ⊗ₜ[R] (MulOpposite.op (C.pairQP q₀ p) • p₁))) := by
+          exact congrArg (fun x : P => balMk (R := R) S Q I ((C.pairQP q p₀ • q₁) ⊗ₜ[R]
+            balMk (R := R) S M P (m ⊗ₜ[R] x))) (C.assoc1 p₁ q₀ p)
+        _ = C.pairQP q p₀ • (MulOpposite.op (C.pairQP q₀ p) •
+              balMk (R := R) S Q I (q₁ ⊗ₜ[R]
+                balMk (R := R) S M P (m ⊗ₜ[R] p₁))) := rfl
+    · intro i j ihi ihj
+      simp only [balMk_add, TensorProduct.tmul_add, TensorProduct.add_tmul, map_add,
+        LinearMap.add_apply, smul_add]
+      exact congrArg₂ (· + ·) ihi ihj
+  · intro y z ihy ihz
+    simp only [TensorProduct.add_tmul, TensorProduct.tmul_add, balMk_add, map_add,
+      LinearMap.add_apply, smul_add]
+    exact congrArg₂ (· + ·) ihy ihz
+
+lemma fobj_left_smul_eq_env (t : T) (x : F) :
+    t • x = (t ⊗ₜ[R] (1 : Tᵐᵒᵖ)) • x := by
+  calc
+    t • x = t • (1 : Tᵐᵒᵖ) • x := by rw [one_smul]
+    _ = (t ⊗ₜ[R] (1 : Tᵐᵒᵖ)) • x :=
+      (TensorProduct.Algebra.smul_def (R := R) (A := T) (B := Tᵐᵒᵖ) (M := F) t 1 x).symm
+
+lemma fobj_right_smul_eq_env (t : Tᵐᵒᵖ) (x : F) :
+    t • x = ((1 : T) ⊗ₜ[R] t) • x := by
+  calc
+    t • x = (1 : T) • t • x := by rw [one_smul]
+    _ = ((1 : T) ⊗ₜ[R] t) • x :=
+      (TensorProduct.Algebra.smul_def (R := R) (A := T) (B := Tᵐᵒᵖ) (M := F) 1 t x).symm
+
+noncomputable local instance fobjEnvTower : IsScalarTower R (SEnv R T) F :=
+  IsScalarTower.of_algebraMap_smul fun r x =>
+    calc
+      algebraMap R (SEnv R T) r • x =
+          (algebraMap R T r ⊗ₜ[R] (1 : Tᵐᵒᵖ)) • x := by
+        rw [Algebra.TensorProduct.algebraMap_apply]
+      _ = algebraMap R T r • (1 : Tᵐᵒᵖ) • x :=
+        TensorProduct.Algebra.smul_def (R := R) (A := T) (B := Tᵐᵒᵖ) (M := F)
+          (algebraMap R T r) 1 x
+      _ = algebraMap R T r • x := by rw [one_smul]
+      _ = r • x := IsScalarTower.algebraMap_smul T r x
+
+noncomputable def gmap (g : Module.End (SEnv R T) F) : Module.End (SEnv R S) GF :=
+  fmap (R := R) (S := T) (T := S) (P := Q) (Q := P) (M := F)
+    fobj_left_smul_eq_env fobj_right_smul_eq_env g
+
+noncomputable def inverseRaw (g : Module.End (SEnv R T) F)
+    (z w : P ⊗[R] Q) : M →ₗ[R] M :=
+  (collapseR C).comp ((gmap (R := R) (S := S) (T := T) (P := P) (Q := Q) g).restrictScalars R |>.comp
+    (unitInsertRaw (R := R) (S := S) (T := T) (M := M) z w))
+
+@[simp] lemma gmap_unitInsertFour (g : Module.End (SEnv R T) F)
+    (p p' : P) (q q' : Q) (m : M) :
+    gmap (R := R) (S := S) (T := T) (P := P) (Q := Q) g
+      (unitInsertFour (R := R) (S := S) (T := T) p q p' q' m) =
+      balMk (R := R) T P W (p ⊗ₜ[R]
+        balMk (R := R) T F Q (g (unitInsertMid (R := R) (S := S) (T := T) q p' m) ⊗ₜ[R] q')) := by
+  rw [unitInsertFour_apply]
+  exact fmap_pure (R := R) (S := T) (T := S) (P := Q) (Q := P)
+    fobj_left_smul_eq_env fobj_right_smul_eq_env g p
+    (unitInsertMid (R := R) (S := S) (T := T) q p' m) q'
+
+lemma fobjEnd_left_smul (g : Module.End (SEnv R T) F) (t : T) (y : F) :
+    g (t • y) = t • g y := by
+  calc
+    g (t • y) = g ((t ⊗ₜ[R] (1 : Tᵐᵒᵖ)) • y) :=
+      congrArg g (fobj_left_smul_eq_env t y)
+    _ = (t ⊗ₜ[R] (1 : Tᵐᵒᵖ)) • g y := g.map_smul _ _
+    _ = t • g y := (fobj_left_smul_eq_env t (g y)).symm
+
+lemma fobjEnd_right_smul (g : Module.End (SEnv R T) F) (t : Tᵐᵒᵖ) (y : F) :
+    g (t • y) = t • g y := by
+  calc
+    g (t • y) = g (((1 : T) ⊗ₜ[R] t) • y) :=
+      congrArg g (fobj_right_smul_eq_env t y)
+    _ = ((1 : T) ⊗ₜ[R] t) • g y := g.map_smul _ _
+    _ = t • g y := (fobj_right_smul_eq_env t (g y)).symm
+
+lemma inverseRaw_add_right (g : Module.End (SEnv R T) F)
+    (z w₁ w₂ : P ⊗[R] Q) :
+    inverseRaw C g z (w₁ + w₂) = inverseRaw C g z w₁ + inverseRaw C g z w₂ := by
+  apply LinearMap.ext
+  intro m
+  simp only [inverseRaw, LinearMap.comp_apply, map_add, LinearMap.add_apply]
+
+lemma inverseRaw_add_left (g : Module.End (SEnv R T) F)
+    (z₁ z₂ w : P ⊗[R] Q) :
+    inverseRaw C g (z₁ + z₂) w = inverseRaw C g z₁ w + inverseRaw C g z₂ w := by
+  apply LinearMap.ext
+  intro m
+  simp only [inverseRaw, LinearMap.comp_apply, map_add, LinearMap.add_apply]
+
+lemma inverseRaw_eq_of_sandwich (g : Module.End (SEnv R T) F)
+    (k h : M →ₗ[R] M)
+    (H : ∀ (q : Q) (m : M) (p : P),
+      g (unitInsertMid (R := R) (S := S) (T := T) q p (k m)) =
+        unitInsertMid (R := R) (S := S) (T := T) q p (h m))
+    (z w : P ⊗[R] Q) (m : M) :
+    inverseRaw C g z w (k m) =
+      MulOpposite.op (TensorProduct.lift C.pairPS w) •
+        ((TensorProduct.lift C.pairPS z) • h m) := by
+  induction z using TensorProduct.inductionOn with
+  | tmul p q =>
+    induction w using TensorProduct.inductionOn with
+    | tmul p' q' =>
+      change collapseR C (gmap (R := R) (S := S) (T := T) (P := P) (Q := Q) g
+        (unitInsertFour (R := R) (S := S) (T := T) p q p' q' (k m))) = _
+      rw [gmap_unitInsertFour, H]
+      rfl
+    | add w₁ w₂ ihw₁ ihw₂ =>
+      simp only [inverseRaw_add_right, LinearMap.add_apply, map_add, MulOpposite.op_add,
+        add_smul, ihw₁, ihw₂]
+  | add z₁ z₂ ihz₁ ihz₂ =>
+    simp only [inverseRaw_add_left, LinearMap.add_apply, map_add, add_smul, smul_add,
+      ihz₁, ihz₂]
+
+lemma inverseRaw_sandwich (g : Module.End (SEnv R T) F)
+    (q : Q) (p : P) (z w : P ⊗[R] Q) (m : M) :
+    unitInsertMid (R := R) (S := S) (T := T) q p (inverseRaw C g z w m) =
+      g (unitInsertMid (R := R) (S := S) (T := T)
+        (pairPSDualQ C q z) (pairPSDualP C p w) m) := by
+  induction z using TensorProduct.inductionOn with
+  | tmul p₀ q₀ =>
+    induction w using TensorProduct.inductionOn with
+    | tmul p₁ q₁ =>
+      change unitInsertMid (R := R) (S := S) (T := T) q p
+        (collapseR C (gmap (R := R) (S := S) (T := T) (P := P) (Q := Q) g
+          (unitInsertFour (R := R) (S := S) (T := T) p₀ q₀ p₁ q₁ m))) = _
+      rw [gmap_unitInsertFour]
+      change unitInsertMid (R := R) (S := S) (T := T) q p
+        (collapseWholeCurried C p₀
+          (balMk (R := R) T F Q
+            (g (unitInsertMid (R := R) (S := S) (T := T) q₀ p₁ m) ⊗ₜ[R] q₁))) = _
+      change balMk (R := R) S Q I (q ⊗ₜ[R]
+        balMk (R := R) S M P
+          (collapseWholeCurried C p₀
+            (balMk (R := R) T F Q
+              (g (unitInsertMid (R := R) (S := S) (T := T) q₀ p₁ m) ⊗ₜ[R] q₁)) ⊗ₜ[R] p)) = _
+      calc
+        balMk (R := R) S Q I (q ⊗ₜ[R]
+          balMk (R := R) S M P
+            (collapseWholeCurried C p₀
+              (balMk (R := R) T F Q
+                (g (unitInsertMid (R := R) (S := S) (T := T) q₀ p₁ m) ⊗ₜ[R] q₁)) ⊗ₜ[R] p)) =
+          C.pairQP q p₀ • (MulOpposite.op (C.pairQP q₁ p) •
+            g (unitInsertMid (R := R) (S := S) (T := T) q₀ p₁ m)) :=
+              sandwich_collapse_middle C q p₀ q₁ p _
+        _ = C.pairQP q p₀ •
+            g (MulOpposite.op (C.pairQP q₁ p) •
+              unitInsertMid (R := R) (S := S) (T := T) q₀ p₁ m) :=
+          congrArg (C.pairQP q p₀ • ·)
+            (fobjEnd_right_smul g (MulOpposite.op (C.pairQP q₁ p)) _).symm
+        _ = g (C.pairQP q p₀ • (MulOpposite.op (C.pairQP q₁ p) •
+              unitInsertMid (R := R) (S := S) (T := T) q₀ p₁ m)) :=
+          (fobjEnd_left_smul g (C.pairQP q p₀) _).symm
+        _ = g (unitInsertMid (R := R) (S := S) (T := T)
+              (C.pairQP q p₀ • q₀) (MulOpposite.op (C.pairQP q₁ p) • p₁) m) := rfl
+        _ = _ := rfl
+    | add w₁ w₂ ihw₁ ihw₂ =>
+      simp only [inverseRaw_add_right, map_add, LinearMap.add_apply, ihw₁, ihw₂]
+  | add z₁ z₂ ihz₁ ihz₂ =>
+    simp only [inverseRaw_add_left, map_add, LinearMap.add_apply, ihz₁, ihz₂]
+
+noncomputable def inverseMapR (g : Module.End (SEnv R T) F) : M →ₗ[R] M :=
+  inverseRaw C g (pairPSUnitRaw C) (pairPSUnitRaw C)
+
+lemma inverseMapR_sandwich (g : Module.End (SEnv R T) F)
+    (q : Q) (p : P) (m : M) :
+    unitInsertMid (R := R) (S := S) (T := T) q p (inverseMapR C g m) =
+      g (unitInsertMid (R := R) (S := S) (T := T) q p m) := by
+  rw [inverseMapR, inverseRaw_sandwich, pairPSDualQ_unit, pairPSDualP_unit]
+
+lemma inverseMapR_eq_of_sandwich (g : Module.End (SEnv R T) F)
+    (k h : M →ₗ[R] M)
+    (H : ∀ (q : Q) (m : M) (p : P),
+      g (unitInsertMid (R := R) (S := S) (T := T) q p (k m)) =
+        unitInsertMid (R := R) (S := S) (T := T) q p (h m)) :
+    (inverseMapR C g).comp k = h := by
+  apply LinearMap.ext
+  intro m
+  change inverseRaw C g (pairPSUnitRaw C) (pairPSUnitRaw C) (k m) = h m
+  rw [inverseRaw_eq_of_sandwich C g k h H, pairPS_pairPSUnitRaw,
+    MulOpposite.op_one, one_smul, one_smul]
+
+lemma unitInsertMid_left_balance (q : Q) (p : P) (s : S) (m : M) :
+    unitInsertMid (R := R) (S := S) (T := T) q p (s • m) =
+      unitInsertMid (R := R) (S := S) (T := T) (MulOpposite.op s • q) p m := by
+  rw [unitInsertMid_apply, unitInsertMid_apply]
+  refine Eq.trans ?_ (balMk_balance (R := R) (A := S) (M := Q) (N := I)
+    q s (balMk (R := R) S M P (m ⊗ₜ[R] p))).symm
+  exact congrArg (fun i : I => balMk (R := R) S Q I (q ⊗ₜ[R] i))
+    (balancedTensorSMulLeft_balMk_tmul (R := R) (A := S) (B := S) s m p).symm
+
+lemma unitInsertMid_right_balance (q : Q) (p : P) (s : S) (m : M) :
+    unitInsertMid (R := R) (S := S) (T := T) q p (MulOpposite.op s • m) =
+      unitInsertMid (R := R) (S := S) (T := T) q (s • p) m := by
+  rw [unitInsertMid_apply, unitInsertMid_apply]
+  exact congrArg (fun i : I => balMk (R := R) S Q I (q ⊗ₜ[R] i))
+    (balMk_balance (R := R) (A := S) (M := M) (N := P) m s p)
+
+noncomputable def leftSMulEndR (s : S) : Module.End R M :=
+  (Algebra.lsmul R R M : S →ₐ[R] Module.End R M) s
+
+noncomputable def rightSMulEndR (s : Sᵐᵒᵖ) : Module.End R M :=
+  (Algebra.lsmul R R M : Sᵐᵒᵖ →ₐ[R] Module.End R M) s
+
+lemma inverseMapR_left_smul (g : Module.End (SEnv R T) F) (s : S) :
+    (leftSMulEndR (R := R) (M := M) s).comp (inverseMapR C g) =
+      (inverseMapR C g).comp (leftSMulEndR (R := R) (M := M) s) := by
+  let ψ := inverseMapR C g
+  let k := leftSMulEndR (R := R) (M := M) s
+  refine (inverseMapR_eq_of_sandwich C g k
+    ((leftSMulEndR (R := R) (M := M) s).comp ψ) ?_).symm.trans
+      (inverseMapR_eq_of_sandwich C g k (ψ.comp k) ?_)
+  · intro q m p
+    calc
+      g (unitInsertMid (R := R) (S := S) (T := T) q p (s • m)) =
+          g (unitInsertMid (R := R) (S := S) (T := T) (MulOpposite.op s • q) p m) :=
+        congrArg g (unitInsertMid_left_balance q p s m)
+      _ = unitInsertMid (R := R) (S := S) (T := T)
+          (MulOpposite.op s • q) p (inverseMapR C g m) :=
+        (inverseMapR_sandwich C g (MulOpposite.op s • q) p m).symm
+      _ = unitInsertMid (R := R) (S := S) (T := T) q p (s • inverseMapR C g m) :=
+        (unitInsertMid_left_balance q p s (inverseMapR C g m)).symm
+      _ = _ := rfl
+  · intro q m p
+    change g (unitInsertMid (R := R) (S := S) (T := T) q p (s • m)) =
+      unitInsertMid (R := R) (S := S) (T := T) q p (inverseMapR C g (s • m))
+    exact (inverseMapR_sandwich C g q p (s • m)).symm
+
+lemma inverseMapR_right_smul (g : Module.End (SEnv R T) F) (s : Sᵐᵒᵖ) :
+    (rightSMulEndR (R := R) (M := M) s).comp (inverseMapR C g) =
+      (inverseMapR C g).comp (rightSMulEndR (R := R) (M := M) s) := by
+  induction s using MulOpposite.rec' with
+  | h s =>
+    let ψ := inverseMapR C g
+    let k := rightSMulEndR (R := R) (M := M) (MulOpposite.op s)
+    refine (inverseMapR_eq_of_sandwich C g k
+      ((rightSMulEndR (R := R) (M := M) (MulOpposite.op s)).comp ψ) ?_).symm.trans
+        (inverseMapR_eq_of_sandwich C g k (ψ.comp k) ?_)
+    · intro q m p
+      calc
+        g (unitInsertMid (R := R) (S := S) (T := T) q p (MulOpposite.op s • m)) =
+            g (unitInsertMid (R := R) (S := S) (T := T) q (s • p) m) :=
+          congrArg g (unitInsertMid_right_balance q p s m)
+        _ = unitInsertMid (R := R) (S := S) (T := T)
+            q (s • p) (inverseMapR C g m) :=
+          (inverseMapR_sandwich C g q (s • p) m).symm
+        _ = unitInsertMid (R := R) (S := S) (T := T)
+            q p (MulOpposite.op s • inverseMapR C g m) :=
+          (unitInsertMid_right_balance q p s (inverseMapR C g m)).symm
+        _ = _ := rfl
+    · intro q m p
+      change g (unitInsertMid (R := R) (S := S) (T := T) q p (MulOpposite.op s • m)) =
+        unitInsertMid (R := R) (S := S) (T := T) q p
+          (inverseMapR C g (MulOpposite.op s • m))
+      exact (inverseMapR_sandwich C g q p (MulOpposite.op s • m)).symm
+
+lemma inverseMapR_left_apply (g : Module.End (SEnv R T) F) (s : S) (m : M) :
+    inverseMapR C g (s • m) = s • inverseMapR C g m := by
+  have h := congrArg (fun k : M →ₗ[R] M => k m) (inverseMapR_left_smul C g s)
+  exact h.symm
+
+lemma inverseMapR_right_apply (g : Module.End (SEnv R T) F) (s : Sᵐᵒᵖ) (m : M) :
+    inverseMapR C g (s • m) = s • inverseMapR C g m := by
+  have h := congrArg (fun k : M →ₗ[R] M => k m) (inverseMapR_right_smul C g s)
+  exact h.symm
+
+lemma env_smul_pure
+    (hleft : ∀ (a : S) (m : M), a • m = (a ⊗ₜ[R] (1 : Sᵐᵒᵖ)) • m)
+    (hright : ∀ (a : Sᵐᵒᵖ) (m : M), a • m = ((1 : S) ⊗ₜ[R] a) • m)
+    (s : S) (u : Sᵐᵒᵖ) (m : M) :
+    (s ⊗ₜ[R] u) • m = s • u • m := by
+  rw [hleft, hright, ← mul_smul, Algebra.TensorProduct.tmul_mul_tmul,
+    one_mul, mul_one]
+
+noncomputable def inverseMap
+    (hleft : ∀ (a : S) (m : M), a • m = (a ⊗ₜ[R] (1 : Sᵐᵒᵖ)) • m)
+    (hright : ∀ (a : Sᵐᵒᵖ) (m : M), a • m = ((1 : S) ⊗ₜ[R] a) • m)
+    (g : Module.End (SEnv R T) F) : Module.End (SEnv R S) M where
+  toFun := inverseMapR C g
+  map_add' := (inverseMapR C g).map_add
+  map_smul' := by
+    intro a m
+    induction a using TensorProduct.inductionOn with
+    | tmul s u =>
+      calc
+        inverseMapR C g ((s ⊗ₜ[R] u) • m) = inverseMapR C g (s • u • m) :=
+          congrArg (inverseMapR C g) (env_smul_pure hleft hright s u m)
+        _ = s • u • inverseMapR C g m := by
+          rw [inverseMapR_left_apply, inverseMapR_right_apply]
+        _ = (s ⊗ₜ[R] u) • inverseMapR C g m :=
+          (env_smul_pure hleft hright s u (inverseMapR C g m)).symm
+    | add a b iha ihb =>
+      rw [add_smul, map_add, map_add, iha, ihb, add_smul]
+
+lemma inverseMapR_forward
+    (hleft : ∀ (a : S) (m : M), a • m = (a ⊗ₜ[R] (1 : Sᵐᵒᵖ)) • m)
+    (hright : ∀ (a : Sᵐᵒᵖ) (m : M), a • m = ((1 : S) ⊗ₜ[R] a) • m)
+    (f : Module.End (SEnv R S) M) :
+    inverseMapR C (fmap (R := R) (S := S) (T := T) (P := P) (Q := Q)
+      hleft hright f) = f := by
+  have H : ∀ (q : Q) (n : M) (p : P),
+      (fmap (R := R) (S := S) (T := T) (P := P) (Q := Q) hleft hright f)
+        (unitInsertMid (R := R) (S := S) (T := T) q p ((LinearMap.id : M →ₗ[R] M) n)) =
+      unitInsertMid (R := R) (S := S) (T := T) q p (f n) := by
+    intro q n p
+    exact fmap_pure (R := R) (S := S) (T := T) (P := P) (Q := Q)
+      hleft hright f q n p
+  have h := inverseMapR_eq_of_sandwich C
+    (fmap (R := R) (S := S) (T := T) (P := P) (Q := Q) hleft hright f)
+    (LinearMap.id : M →ₗ[R] M) f H
+  simpa only [LinearMap.comp_id] using h
+
+lemma inverseMap_forward
+    (hleft : ∀ (a : S) (m : M), a • m = (a ⊗ₜ[R] (1 : Sᵐᵒᵖ)) • m)
+    (hright : ∀ (a : Sᵐᵒᵖ) (m : M), a • m = ((1 : S) ⊗ₜ[R] a) • m)
+    (f : Module.End (SEnv R S) M) :
+    inverseMap C hleft hright (fmap (R := R) (S := S) (T := T) (P := P) (Q := Q)
+      hleft hright f) = f := by
+  apply LinearMap.ext
+  intro m
+  exact LinearMap.congr_fun (inverseMapR_forward C hleft hright f) m
+
+lemma forward_inverseMap
+    (hleft : ∀ (a : S) (m : M), a • m = (a ⊗ₜ[R] (1 : Sᵐᵒᵖ)) • m)
+    (hright : ∀ (a : Sᵐᵒᵖ) (m : M), a • m = ((1 : S) ⊗ₜ[R] a) • m)
+    (g : Module.End (SEnv R T) F) :
+    fmap (R := R) (S := S) (T := T) (P := P) (Q := Q) hleft hright
+      (inverseMap C hleft hright g) = g := by
+  apply LinearMap.ext
+  intro x
+  refine balancedTensor_ind (motive := fun x =>
+    fmap (R := R) (S := S) (T := T) (P := P) (Q := Q) hleft hright
+      (inverseMap C hleft hright g) x = g x) ?_ ?_ x
+  · intro q i
+    refine balancedTensor_ind (motive := fun i =>
+      fmap (R := R) (S := S) (T := T) (P := P) (Q := Q) hleft hright
+        (inverseMap C hleft hright g) (balMk (R := R) S Q I (q ⊗ₜ[R] i)) =
+          g (balMk (R := R) S Q I (q ⊗ₜ[R] i))) ?_ ?_ i
+    · intro m p
+      rw [fmap_pure]
+      exact inverseMapR_sandwich C g q p m
+    · intro i j ihi ihj
+      simp only [TensorProduct.tmul_add, balMk_add, map_add, ihi, ihj]
+  · intro x y ihx ihy
+    rw [map_add, map_add, ihx, ihy]
+
+lemma fmap_bijective (C : MoritaContext (R := R) (S := S) (T := T) P Q)
+    (hleft : ∀ (a : S) (m : M), a • m = (a ⊗ₜ[R] (1 : Sᵐᵒᵖ)) • m)
+    (hright : ∀ (a : Sᵐᵒᵖ) (m : M), a • m = ((1 : S) ⊗ₜ[R] a) • m) :
+    Function.Bijective (fmap (R := R) (S := S) (T := T) (P := P) (Q := Q)
+      hleft hright) := by
+  constructor
+  · intro f₁ f₂ h
+    rw [← inverseMap_forward C hleft hright f₁, ← inverseMap_forward C hleft hright f₂]
+    exact congrArg (inverseMap C hleft hright) h
+  · intro g
+    exact ⟨inverseMap C hleft hright g, forward_inverseMap C hleft hright g⟩
+
+end Research.TwistedKahler.Morita
+
+
+namespace Research.TwistedKahler
+namespace Morita
+
+open scoped TensorProduct
+open MulOpposite
+
+universe u
+
+variable {R : Type u} [CommRing R]
+variable {S : Type u} [Ring S] [Algebra R S]
+variable {T : Type u} [Ring T] [Algebra R T]
+
+section
+
+variable {P Q M : Type u}
+variable [AddCommGroup P] [Module R P] [Module S P] [Module Tᵐᵒᵖ P]
+variable [SMulCommClass S Tᵐᵒᵖ P] [IsScalarTower R S P] [IsScalarTower R Tᵐᵒᵖ P]
+variable [AddCommGroup Q] [Module R Q] [Module T Q] [Module Sᵐᵒᵖ Q]
+variable [SMulCommClass T Sᵐᵒᵖ Q] [IsScalarTower R T Q] [IsScalarTower R Sᵐᵒᵖ Q]
+variable [AddCommGroup M] [Module R M] [Module S M] [Module Sᵐᵒᵖ M]
+variable [SMulCommClass S Sᵐᵒᵖ M] [IsScalarTower R S M] [IsScalarTower R Sᵐᵒᵖ M]
+variable [SMulCommClass R S M] [SMulCommClass R Sᵐᵒᵖ M]
+variable [Module (SEnv R S) M] [IsScalarTower R (SEnv R S) M]
+
+/-- Two endomorphisms of the sandwich agree if they agree on pure tensors. -/
+lemma end_fmap_ext
+    {F G : Module.End (SEnv R T) (fobj (R := R) (S := S) (T := T) P Q M)}
+    (h : ∀ (q : Q) (m : M) (p : P),
+      F (balMk (R := R) S Q (balancedTensor (R := R) S M P)
+          (q ⊗ₜ[R] balMk (R := R) S M P (m ⊗ₜ[R] p))) =
+        G (balMk (R := R) S Q (balancedTensor (R := R) S M P)
+          (q ⊗ₜ[R] balMk (R := R) S M P (m ⊗ₜ[R] p)))) : F = G := by
+  apply LinearMap.ext
+  intro z
+  induction z using Quotient.inductionOn' with
+  | h z =>
+    induction z using TensorProduct.inductionOn with
+    | tmul q w =>
+      induction w using Quotient.inductionOn' with
+      | h w =>
+        induction w using TensorProduct.inductionOn with
+        | tmul m p => exact h q m p
+        | add a b iha ihb =>
+          simp only [TensorProduct.tmul_add, balMk_add, map_add] at iha ihb ⊢
+          exact congrArg₂ (· + ·) iha ihb
+    | add a b iha ihb =>
+      simp only [balMk_add, map_add] at iha ihb ⊢
+      exact congrArg₂ (· + ·) iha ihb
+
+
+end
+end Morita
+end Research.TwistedKahler
+
+namespace Research.TwistedKahler
+namespace Morita
+
+open scoped TensorProduct
+open MulOpposite
+
+universe u
+
+variable {R : Type u} [CommRing R]
+variable {S : Type u} [Ring S] [Algebra R S]
+variable {T : Type u} [Ring T] [Algebra R T]
+
+section
+
+variable {P Q M : Type u}
+variable [AddCommGroup P] [Module R P] [Module S P] [Module Tᵐᵒᵖ P]
+variable [SMulCommClass S Tᵐᵒᵖ P] [IsScalarTower R S P] [IsScalarTower R Tᵐᵒᵖ P]
+variable [AddCommGroup Q] [Module R Q] [Module T Q] [Module Sᵐᵒᵖ Q]
+variable [SMulCommClass T Sᵐᵒᵖ Q] [IsScalarTower R T Q] [IsScalarTower R Sᵐᵒᵖ Q]
+variable [AddCommGroup M] [Module R M] [Module S M] [Module Sᵐᵒᵖ M]
+variable [SMulCommClass S Sᵐᵒᵖ M] [IsScalarTower R S M] [IsScalarTower R Sᵐᵒᵖ M]
+variable [SMulCommClass R S M] [SMulCommClass R Sᵐᵒᵖ M]
+variable [Module (SEnv R S) M] [IsScalarTower R (SEnv R S) M]
+
+lemma fmap_zero
+    (hleft : ∀ (a : S) (m : M), a • m = (a ⊗ₜ[R] (1 : Sᵐᵒᵖ)) • m)
+    (hright : ∀ (a : Sᵐᵒᵖ) (m : M), a • m = ((1 : S) ⊗ₜ[R] a) • m) :
+    fmap (R := R) (S := S) (T := T) (P := P) (Q := Q) (M := M) hleft hright
+      (0 : Module.End (SEnv R S) M) = 0 := by
+  apply end_fmap_ext (R := R) (S := S) (T := T) (P := P) (Q := Q) (M := M)
+  intro q m p
+  change balMk (R := R) S Q (balancedTensor (R := R) S M P)
+    (q ⊗ₜ[R] balMk (R := R) S M P ((0 : M) ⊗ₜ[R] p)) = 0
+  rw [TensorProduct.zero_tmul, balMk_zero, TensorProduct.tmul_zero, balMk_zero]
+
+lemma fmap_add
+    (hleft : ∀ (a : S) (m : M), a • m = (a ⊗ₜ[R] (1 : Sᵐᵒᵖ)) • m)
+    (hright : ∀ (a : Sᵐᵒᵖ) (m : M), a • m = ((1 : S) ⊗ₜ[R] a) • m)
+    (f g : Module.End (SEnv R S) M) :
+    fmap (R := R) (S := S) (T := T) (P := P) (Q := Q) (M := M) hleft hright (f + g) =
+      fmap (R := R) (S := S) (T := T) (P := P) (Q := Q) (M := M) hleft hright f +
+        fmap (R := R) (S := S) (T := T) (P := P) (Q := Q) (M := M) hleft hright g := by
+  apply end_fmap_ext (R := R) (S := S) (T := T) (P := P) (Q := Q) (M := M)
+  intro q m p
+  change balMk (R := R) S Q (balancedTensor (R := R) S M P)
+      (q ⊗ₜ[R] balMk (R := R) S M P ((f m + g m) ⊗ₜ[R] p)) = _
+  rw [TensorProduct.add_tmul, balMk_add, TensorProduct.tmul_add, balMk_add]
+  rfl
+
+lemma fmap_one
+    (hleft : ∀ (a : S) (m : M), a • m = (a ⊗ₜ[R] (1 : Sᵐᵒᵖ)) • m)
+    (hright : ∀ (a : Sᵐᵒᵖ) (m : M), a • m = ((1 : S) ⊗ₜ[R] a) • m) :
+    fmap (R := R) (S := S) (T := T) (P := P) (Q := Q) (M := M) hleft hright
+      (1 : Module.End (SEnv R S) M) = 1 := by
+  apply end_fmap_ext (R := R) (S := S) (T := T) (P := P) (Q := Q) (M := M)
+  intro q m p
+  rfl
+
+lemma fmap_mul
+    (hleft : ∀ (a : S) (m : M), a • m = (a ⊗ₜ[R] (1 : Sᵐᵒᵖ)) • m)
+    (hright : ∀ (a : Sᵐᵒᵖ) (m : M), a • m = ((1 : S) ⊗ₜ[R] a) • m)
+    (f g : Module.End (SEnv R S) M) :
+    fmap (R := R) (S := S) (T := T) (P := P) (Q := Q) (M := M) hleft hright (f * g) =
+      fmap (R := R) (S := S) (T := T) (P := P) (Q := Q) (M := M) hleft hright f *
+        fmap (R := R) (S := S) (T := T) (P := P) (Q := Q) (M := M) hleft hright g := by
+  apply end_fmap_ext (R := R) (S := S) (T := T) (P := P) (Q := Q) (M := M)
+  intro q m p
+  rfl
+
+lemma fmap_smul
+    [SMulCommClass (SEnv R T) R (fobj (R := R) (S := S) (T := T) P Q M)]
+    (hleft : ∀ (a : S) (m : M), a • m = (a ⊗ₜ[R] (1 : Sᵐᵒᵖ)) • m)
+    (hright : ∀ (a : Sᵐᵒᵖ) (m : M), a • m = ((1 : S) ⊗ₜ[R] a) • m)
+    (r : R) (f : Module.End (SEnv R S) M) :
+    fmap (R := R) (S := S) (T := T) (P := P) (Q := Q) (M := M) hleft hright (r • f) =
+      r • fmap (R := R) (S := S) (T := T) (P := P) (Q := Q) (M := M) hleft hright f := by
+  apply end_fmap_ext (R := R) (S := S) (T := T) (P := P) (Q := Q) (M := M)
+  intro q m p
+  change balMk (R := R) S Q (balancedTensor (R := R) S M P)
+      (q ⊗ₜ[R] balMk (R := R) S M P ((r • f m) ⊗ₜ[R] p)) =
+    r • balMk (R := R) S Q (balancedTensor (R := R) S M P)
+      (q ⊗ₜ[R] balMk (R := R) S M P (f m ⊗ₜ[R] p))
+  rw [← TensorProduct.smul_tmul' r (f m) p,
+    ← balancedTensor_smulR_mk (R := R) (A := S) r (f m ⊗ₜ[R] p),
+    TensorProduct.tmul_smul]
+  exact (balancedTensor_smulR_mk (R := R) (A := S) r
+    (q ⊗ₜ[R] balMk (R := R) S M P (f m ⊗ₜ[R] p))).symm
+
+end
+end Morita
+end Research.TwistedKahler
+
+
+namespace Research.TwistedKahler
+
+open scoped TensorProduct
+open MulOpposite
+
+universe u
+
+variable {R S T : Type u} [CommRing R] [Ring S] [Algebra R S] [Ring T] [Algebra R T]
+
+section MoritaEndAlgebra
+
+variable (P Q : Type u)
+    [AddCommGroup P] [Module S P] [Module Tᵐᵒᵖ P] [Module R P]
+    [SMulCommClass S Tᵐᵒᵖ P] [IsScalarTower R S P] [IsScalarTower R Tᵐᵒᵖ P]
+    [AddCommGroup Q] [Module T Q] [Module Sᵐᵒᵖ Q] [Module R Q]
+    [SMulCommClass T Sᵐᵒᵖ Q] [IsScalarTower R T Q] [IsScalarTower R Sᵐᵒᵖ Q]
+    (σ : S ≃ₐ[R] S)
+
+local notation "ΩS" => Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)
+local notation "rhs" => moritaRhs (R := R) (S := S) (T := T) P Q σ
+
+lemma omega_left_smul_eq_env_final (s : S) (m : ΩS) :
+    s • m = (s ⊗ₜ[R] (1 : Sᵐᵒᵖ)) • m := rfl
+
+lemma omega_right_smul_eq_env_final (s : Sᵐᵒᵖ) (m : ΩS) :
+    s • m = ((1 : S) ⊗ₜ[R] s) • m := rfl
+
+noncomputable local instance omegaTowerSFinal : IsScalarTower R S ΩS :=
+  IsScalarTower.of_algebraMap_smul fun r m =>
+    calc
+      algebraMap R S r • m =
+          (algebraMap R S r ⊗ₜ[R] (1 : Sᵐᵒᵖ)) • m :=
+        omega_left_smul_eq_env_final σ _ _
+      _ = algebraMap R (SEnv R S) r • m := by
+        rw [Algebra.TensorProduct.algebraMap_apply]
+      _ = r • m := IsScalarTower.algebraMap_smul (SEnv R S) r m
+
+noncomputable local instance omegaTowerSopFinal : IsScalarTower R Sᵐᵒᵖ ΩS :=
+  IsScalarTower.of_algebraMap_smul fun r m =>
+    calc
+      algebraMap R Sᵐᵒᵖ r • m =
+          ((1 : S) ⊗ₜ[R] algebraMap R Sᵐᵒᵖ r) • m :=
+        omega_right_smul_eq_env_final σ _ _
+      _ = algebraMap R (SEnv R S) r • m := by
+        rw [Algebra.TensorProduct.algebraMap_apply']
+      _ = r • m := IsScalarTower.algebraMap_smul (SEnv R S) r m
+
+noncomputable local instance rhsModuleRFinal : Module R rhs := by
+  change Module R (balancedTensor (R := R) S Q (balancedTensor (R := R) S ΩS P))
+  exact balancedModuleR (R := R) S Q (balancedTensor (R := R) S ΩS P)
+
+noncomputable local instance fobjTowerFinal :
+    IsScalarTower R (SEnv R T) (Morita.fobj (R := R) (S := S) (T := T) P Q ΩS) :=
+  Morita.fobjEnvTower (R := R) (S := S) (T := T) (P := P) (Q := Q) (M := ΩS)
+
+noncomputable local instance rhsTowerFinal : IsScalarTower R (SEnv R T) rhs :=
+  fobjTowerFinal (T := T) P Q σ
+
+noncomputable local instance rhsSmulCommFinal : SMulCommClass (SEnv R T) R rhs where
+  smul_comm a r m := by
+    have hr (x : rhs) : r • x = algebraMap R (SEnv R T) r • x :=
+      (IsScalarTower.algebraMap_smul (SEnv R T) r x).symm
+    rw [hr m, hr (a • m), ← mul_smul, ← mul_smul, Algebra.commutes]
+
+noncomputable local instance fobjSmulCommFinal :
+    SMulCommClass (SEnv R T) R (Morita.fobj (R := R) (S := S) (T := T) P Q ΩS) where
+  smul_comm a r m := by
+    have hr (x : Morita.fobj (R := R) (S := S) (T := T) P Q ΩS) :
+        r • x = algebraMap R (SEnv R T) r • x :=
+      (IsScalarTower.algebraMap_smul (SEnv R T) r x).symm
+    rw [hr m, hr (a • m), ← mul_smul, ← mul_smul, Algebra.commutes]
+
+private noncomputable def moritaSandwichFinal :
+    Module.End (SEnv R S) ΩS → Module.End (SEnv R T) rhs :=
+  Morita.fmap (R := R) (S := S) (T := T) (P := P) (Q := Q) (M := ΩS)
+    (omega_left_smul_eq_env_final σ) (omega_right_smul_eq_env_final σ)
+
+private lemma moritaSandwichFinal_smul (r : R) (f : Module.End (SEnv R S) ΩS) :
+    moritaSandwichFinal (T := T) P Q σ (r • f) = r • moritaSandwichFinal (T := T) P Q σ f :=
+  Morita.fmap_smul (R := R) (S := S) (T := T) (P := P) (Q := Q) (M := ΩS)
+    (omega_left_smul_eq_env_final σ) (omega_right_smul_eq_env_final σ) r f
+
+private lemma moritaSandwichFinal_one :
+    moritaSandwichFinal (T := T) P Q σ (1 : Module.End (SEnv R S) ΩS) = 1 :=
+  Morita.fmap_one (R := R) (S := S) (T := T) (P := P) (Q := Q) (M := ΩS)
+    (omega_left_smul_eq_env_final σ) (omega_right_smul_eq_env_final σ)
+
+private noncomputable def moritaSandwichAlgHomFinal :
+    Module.End (SEnv R S) ΩS →ₐ[R] Module.End (SEnv R T) rhs where
+  toFun := moritaSandwichFinal (T := T) P Q σ
+  map_one' := Morita.fmap_one (R := R) (S := S) (T := T) (P := P) (Q := Q) (M := ΩS)
+    (omega_left_smul_eq_env_final σ) (omega_right_smul_eq_env_final σ)
+  map_mul' := Morita.fmap_mul (R := R) (S := S) (T := T) (P := P) (Q := Q) (M := ΩS)
+    (omega_left_smul_eq_env_final σ) (omega_right_smul_eq_env_final σ)
+  map_zero' := Morita.fmap_zero (R := R) (S := S) (T := T) (P := P) (Q := Q) (M := ΩS)
+    (omega_left_smul_eq_env_final σ) (omega_right_smul_eq_env_final σ)
+  map_add' := Morita.fmap_add (R := R) (S := S) (T := T) (P := P) (Q := Q) (M := ΩS)
+    (omega_left_smul_eq_env_final σ) (omega_right_smul_eq_env_final σ)
+  commutes' r := by
+    rw [Module.algebraMap_end_eq_smul_id, Module.algebraMap_end_eq_smul_id]
+    unfold moritaSandwichFinal
+    rw [Morita.fmap_smul (R := R) (S := S) (T := T) (P := P) (Q := Q) (M := ΩS)
+      (omega_left_smul_eq_env_final σ) (omega_right_smul_eq_env_final σ)]
+    change r • moritaSandwichFinal (T := T) P Q σ (1 : Module.End (SEnv R S) ΩS) =
+      r • (1 : Module.End (SEnv R T) rhs)
+    unfold moritaSandwichFinal
+    rw [Morita.fmap_one (R := R) (S := S) (T := T) (P := P) (Q := Q) (M := ΩS)
+      (omega_left_smul_eq_env_final σ) (omega_right_smul_eq_env_final σ)]
+    rfl
+
+/-- Endomorphism algebras are transported by the sandwich associated with a strict
+Morita context. -/
+theorem morita_end_algEquiv (P Q : Type u)
+    [AddCommGroup P] [Module S P] [Module Tᵐᵒᵖ P] [Module R P]
+    [SMulCommClass S Tᵐᵒᵖ P] [IsScalarTower R S P] [IsScalarTower R Tᵐᵒᵖ P]
+    [AddCommGroup Q] [Module T Q] [Module Sᵐᵒᵖ Q] [Module R Q]
+    [SMulCommClass T Sᵐᵒᵖ Q] [IsScalarTower R T Q] [IsScalarTower R Sᵐᵒᵖ Q]
+    (C : MoritaContext (R := R) (S := S) (T := T) P Q) (σ : S ≃ₐ[R] S) :
+    Nonempty (Module.End (SEnv R S)
+        (Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) ≃ₐ[R]
+      Module.End (SEnv R T)
+        (moritaRhs (R := R) (S := S) (T := T) P Q σ)) := by
+  have hF : Function.Bijective (moritaSandwichFinal (T := T) P Q σ) :=
+    Morita.fmap_bijective C (omega_left_smul_eq_env_final σ)
+      (omega_right_smul_eq_env_final σ)
+  exact ⟨AlgEquiv.ofBijective (moritaSandwichAlgHomFinal (T := T) P Q σ) hF⟩
+
+end MoritaEndAlgebra
+
+end Research.TwistedKahler
+
+
+
+
+namespace Research.TwistedKahler
+
+open scoped TensorProduct
+open MulOpposite
+
+universe u
+
+variable {R S T : Type u} [CommRing R] [Ring S] [Algebra R S] [Ring T] [Algebra R T]
+
 /-- **Morita transport (Theorem 4.4 / `thm:morita`), endomorphism
 clause.** Under the hypothesis `Q ⊗_S Ω_σ(S) ⊗_S P ≅ Ω_τ(T)` of
 `thm:morita`, the endomorphism `R`-algebras of the representing bimodules
-are isomorphic. This awaits a formalization of full faithfulness of
-`Q ⊗_S - ⊗_S P`. -/
+are isomorphic. -/
 theorem morita_end_equiv (P Q : Type u)
     [AddCommGroup P] [Module S P] [Module Tᵐᵒᵖ P] [Module R P]
     [SMulCommClass S Tᵐᵒᵖ P] [IsScalarTower R S P] [IsScalarTower R Tᵐᵒᵖ P]
@@ -2472,8 +6770,1081 @@ theorem morita_end_equiv (P Q : Type u)
         (Omega (R := R) (S := S) σ (AlgEquiv.refl : S ≃ₐ[R] S)) ≃ₐ[R]
       Module.End (SEnv R T)
         (Omega (R := R) (S := T) τ (AlgEquiv.refl : T ≃ₐ[R] T))) := by
-  sorry
+  obtain ⟨F⟩ := morita_end_algEquiv (R := R) (S := S) (T := T) P Q C σ
+  letI : Module R (moritaRhs (R := R) (S := S) (T := T) P Q σ) :=
+    rhsModuleRFinal (R := R) (S := S) (T := T) P Q σ
+  letI : SMulCommClass (SEnv R T) R (moritaRhs (R := R) (S := S) (T := T) P Q σ) :=
+    rhsSmulCommFinal (R := R) (S := S) (T := T) P Q σ
+  letI : IsScalarTower R (SEnv R T) (moritaRhs (R := R) (S := S) (T := T) P Q σ) :=
+    rhsTowerFinal (R := R) (S := S) (T := T) P Q σ
+  exact ⟨F.trans (e.conjAlgEquiv R)⟩
 
-end MoritaTransport
+
+end Research.TwistedKahler
+
+namespace Research.TwistedKahler
+
+open scoped TensorProduct
+open MulOpposite
+
+universe u
+
+variable {R T : Type u} [CommRing R] [Ring T] [Algebra R T]
+
+/-- The underlying additive group of `T`, with its left action twisted by `τ`. -/
+noncomputable def twistModule (_τ : T ≃ₐ[R] T) : Type u := T
+
+noncomputable instance twistAddCommGroup (τ : T ≃ₐ[R] T) :
+    AddCommGroup (twistModule τ) :=
+  inferInstanceAs (AddCommGroup T)
+
+/-- The identity map from the twisted module to its underlying ring. -/
+def twistVal (τ : T ≃ₐ[R] T) (x : twistModule τ) : T := x
+
+/-- The identity map from the ring to its twisted module. -/
+def twistMk (τ : T ≃ₐ[R] T) (x : T) : twistModule τ := x
+
+@[simp] lemma twistVal_mk (τ : T ≃ₐ[R] T) (x : T) :
+    twistVal τ (twistMk τ x) = x := rfl
+
+@[simp] lemma twistMk_val (τ : T ≃ₐ[R] T) (x : twistModule τ) :
+    twistMk τ (twistVal τ x) = x := rfl
+
+noncomputable instance twistModuleR (τ : T ≃ₐ[R] T) :
+    Module R (twistModule τ) :=
+  inferInstanceAs (Module R T)
+
+noncomputable instance twistModuleLeft (τ : T ≃ₐ[R] T) :
+    Module T (twistModule τ) :=
+  τ.toRingHom.toModule
+
+noncomputable instance twistModuleRight (τ : T ≃ₐ[R] T) :
+    Module Tᵐᵒᵖ (twistModule τ) :=
+  inferInstanceAs (Module Tᵐᵒᵖ T)
+
+lemma twist_smul_left (τ : T ≃ₐ[R] T) (a : T) (x : twistModule τ) :
+    a • x = twistMk τ (τ a * twistVal τ x) := rfl
+
+noncomputable instance twistSMulComm (τ : T ≃ₐ[R] T) :
+    SMulCommClass T Tᵐᵒᵖ (twistModule τ) where
+  smul_comm a b x := by
+    change τ a * (twistVal τ x * b.unop) = (τ a * twistVal τ x) * b.unop
+    exact (mul_assoc _ _ _).symm
+
+noncomputable instance twistTowerLeft (τ : T ≃ₐ[R] T) :
+    IsScalarTower R T (twistModule τ) where
+  smul_assoc r a x := by
+    change T at x
+    change τ (r • a) * x = r • (τ a * x)
+    rw [map_smul, Algebra.smul_def, Algebra.smul_def]
+    exact mul_assoc _ _ _
+
+noncomputable instance twistTowerRight (τ : T ≃ₐ[R] T) :
+    IsScalarTower R Tᵐᵒᵖ (twistModule τ) :=
+  inferInstanceAs (IsScalarTower R Tᵐᵒᵖ T)
+
+noncomputable instance twistModuleSEnv (τ : T ≃ₐ[R] T) :
+    Module (SEnv R T) (twistModule τ) :=
+  TensorProduct.Algebra.module (R := R) (A := T) (B := Tᵐᵒᵖ)
+    (M := twistModule τ)
+
+/-- A pure enveloping-algebra tensor acts by `τ(a) * x * b`. -/
+lemma twist_tmulAct (τ : T ≃ₐ[R] T) (a b : T) (x : twistModule τ) :
+    (a ⊗ₜ[R] MulOpposite.op b) • x =
+      twistMk τ (τ a * twistVal τ x * b) := by
+  rw [TensorProduct.Algebra.smul_def, twist_smul_left]
+  change τ a * (twistVal τ x * b) = τ a * twistVal τ x * b
+  exact (mul_assoc _ _ _).symm
+
+lemma twist_leftAct (τ : T ≃ₐ[R] T) (a : T) (x : twistModule τ) :
+    (a ⊗ₜ[R] (1 : Tᵐᵒᵖ)) • x = twistMk τ (τ a * twistVal τ x) := by
+  rw [TensorProduct.Algebra.smul_def]
+  rw [one_smul]
+  rfl
+
+lemma twist_rightAct (τ : T ≃ₐ[R] T) (x : twistModule τ) (b : T) :
+    ((1 : T) ⊗ₜ[R] MulOpposite.op b) • x = twistMk τ (twistVal τ x * b) := by
+  rw [TensorProduct.Algebra.smul_def]
+  change τ 1 * (twistVal τ x * b) = twistVal τ x * b
+  rw [map_one, one_mul]
+
+/-- An isomorphism of left-twisted regular bimodules conjugates the twists. -/
+theorem twist_unique (τ τ' : T ≃ₐ[R] T)
+    (e : twistModule τ ≃ₗ[SEnv R T] twistModule τ') :
+    ∃ u : Tˣ, ∀ a : T, τ' a = (u : T) * τ a * (↑(u⁻¹) : T) := by
+  let u : T := twistVal τ' (e (twistMk τ 1))
+  let v : T := twistVal τ (e.symm (twistMk τ' 1))
+  have he (y : T) : twistVal τ' (e (twistMk τ y)) = u * y := by
+    have h := e.map_smul ((1 : T) ⊗ₜ[R] MulOpposite.op y) (twistMk τ 1)
+    rw [twist_rightAct, twist_rightAct] at h
+    have hT := congrArg (twistVal τ') h
+    simpa only [twistVal_mk, one_mul] using hT
+  have hab (a : T) : τ' a * u = u * τ a := by
+    have h := e.map_smul (a ⊗ₜ[R] (1 : Tᵐᵒᵖ)) (twistMk τ 1)
+    rw [twist_leftAct, twist_leftAct] at h
+    have hT := congrArg (twistVal τ') h
+    calc
+      τ' a * u = twistVal τ' (e (twistMk τ (τ a))) := by
+        simpa only [twistVal_mk, mul_one] using hT.symm
+      _ = u * τ a := he (τ a)
+  have huv : u * v = 1 := by
+    calc
+      u * v = twistVal τ' (e (twistMk τ v)) := (he v).symm
+      _ = 1 := by
+        have h := congrArg (twistVal τ') (e.apply_symm_apply (twistMk τ' 1))
+        simpa only [v, twistVal_mk, twistMk_val] using h
+  have hvu : v * u = 1 := by
+    apply e.injective
+    change twistVal τ' (e (twistMk τ (v * u))) =
+      twistVal τ' (e (twistMk τ 1))
+    calc
+      twistVal τ' (e (twistMk τ (v * u))) = u * (v * u) := he (v * u)
+      _ = (u * v) * u := (mul_assoc _ _ _).symm
+      _ = u := by rw [huv, one_mul]
+      _ = twistVal τ' (e (twistMk τ 1)) := rfl
+  let U : Tˣ :=
+    { val := u
+      inv := v
+      val_inv := huv
+      inv_val := hvu }
+  refine ⟨U, fun a => ?_⟩
+  change τ' a = u * τ a * v
+  calc
+    τ' a = (τ' a * u) * v := by rw [mul_assoc, huv, mul_one]
+    _ = (u * τ a) * v := by rw [hab a]
+
+end Research.TwistedKahler
+
+
+namespace Research.TwistedKahler
+
+universe u
+
+noncomputable def rankOneModuleA (R A N : Type u) [CommRing R] [Ring A] [Algebra R A]
+    [AddCommGroup N] [Module R N] [Module (SEnv R A) N] : Module A N :=
+  Module.compHom N (Algebra.TensorProduct.includeLeftRingHom (R := R) (A := A) (B := Aᵐᵒᵖ))
+
+noncomputable def rankOneModuleOpA (R A N : Type u) [CommRing R] [Ring A] [Algebra R A]
+    [AddCommGroup N] [Module R N] [Module (SEnv R A) N] : Module Aᵐᵒᵖ N :=
+  Module.compHom N (Algebra.TensorProduct.includeRight (R := R) (A := A) (B := Aᵐᵒᵖ)).toRingHom
+
+lemma rankOneModuleA_smul (R A N : Type u) [CommRing R] [Ring A] [Algebra R A]
+    [AddCommGroup N] [Module R N] [Module (SEnv R A) N] (a : A) (n : N) :
+    (letI := rankOneModuleA R A N; a • n) = leftAct (R := R) (S := A) a n := by
+  change (Algebra.TensorProduct.includeLeftRingHom (R := R) (A := A) (B := Aᵐᵒᵖ) a) • n =
+    (a ⊗ₜ[R] (1 : Aᵐᵒᵖ)) • n
+  rw [Algebra.TensorProduct.includeLeftRingHom_apply]
+
+lemma rankOneModuleOpA_smul (R A N : Type u) [CommRing R] [Ring A] [Algebra R A]
+    [AddCommGroup N] [Module R N] [Module (SEnv R A) N] (a : A) (n : N) :
+    (letI := rankOneModuleOpA R A N; MulOpposite.op a • n) =
+      rightAct (R := R) (S := A) n a := by
+  change (Algebra.TensorProduct.includeRight (R := R) (A := A) (B := Aᵐᵒᵖ) (MulOpposite.op a)) • n =
+    ((1 : A) ⊗ₜ[R] MulOpposite.op a) • n
+  rw [Algebra.TensorProduct.includeRight_apply]
+
+lemma rankOneModuleOpA_smul_generic (R A N : Type u) [CommRing R] [Ring A] [Algebra R A]
+    [AddCommGroup N] [Module R N] [Module (SEnv R A) N] (b : Aᵐᵒᵖ) (n : N) :
+    (letI := rankOneModuleOpA R A N; b • n) =
+      ((1 : A) ⊗ₜ[R] b) • n := by
+  change (Algebra.TensorProduct.includeRight (R := R) (A := A) (B := Aᵐᵒᵖ) b) • n =
+    ((1 : A) ⊗ₜ[R] b) • n
+  rw [Algebra.TensorProduct.includeRight_apply]
+
+lemma rankOneIsScalarTowerA (R A N : Type u) [CommRing R] [Ring A] [Algebra R A]
+    [AddCommGroup N] [Module R N] [Module (SEnv R A) N] [IsScalarTower R (SEnv R A) N] :
+    letI := rankOneModuleA R A N
+    IsScalarTower R A N := by
+  letI hA := rankOneModuleA R A N
+  refine ⟨fun r a n => ?_⟩
+  have hmap : Algebra.TensorProduct.includeLeftRingHom (R := R) (A := A) (B := Aᵐᵒᵖ)
+      (algebraMap R A r) = algebraMap R (SEnv R A) r := by
+    rw [Algebra.TensorProduct.includeLeftRingHom_apply]
+    rw [Algebra.TensorProduct.algebraMap_apply]
+  have hmul : Algebra.TensorProduct.includeLeftRingHom (R := R) (A := A) (B := Aᵐᵒᵖ)
+      (r • a) =
+      algebraMap R (SEnv R A) r *
+        Algebra.TensorProduct.includeLeftRingHom (R := R) (A := A) (B := Aᵐᵒᵖ) a := by
+    rw [Algebra.smul_def, map_mul, hmap]
+  change Algebra.TensorProduct.includeLeftRingHom (R := R) (A := A) (B := Aᵐᵒᵖ) (r • a) • n =
+    r • (Algebra.TensorProduct.includeLeftRingHom (R := R) (A := A) (B := Aᵐᵒᵖ) a • n)
+  rw [hmul, mul_smul]
+  exact IsScalarTower.algebraMap_smul (SEnv R A) r
+    (Algebra.TensorProduct.includeLeftRingHom (R := R) (A := A) (B := Aᵐᵒᵖ) a • n)
+
+lemma rankOneIsScalarTowerOpA (R A N : Type u) [CommRing R] [Ring A] [Algebra R A]
+    [AddCommGroup N] [Module R N] [Module (SEnv R A) N] [IsScalarTower R (SEnv R A) N] :
+    letI := rankOneModuleOpA R A N
+    IsScalarTower R Aᵐᵒᵖ N := by
+  letI hAo := rankOneModuleOpA R A N
+  refine ⟨fun r a n => ?_⟩
+  have hmap : Algebra.TensorProduct.includeRight (R := R) (A := A) (B := Aᵐᵒᵖ)
+      (algebraMap R Aᵐᵒᵖ r) = algebraMap R (SEnv R A) r := by
+    rw [Algebra.TensorProduct.includeRight_apply]
+    rw [Algebra.TensorProduct.algebraMap_apply']
+  have hmul : Algebra.TensorProduct.includeRight (R := R) (A := A) (B := Aᵐᵒᵖ) (r • a) =
+      algebraMap R (SEnv R A) r *
+        Algebra.TensorProduct.includeRight (R := R) (A := A) (B := Aᵐᵒᵖ) a := by
+    rw [Algebra.smul_def, map_mul, hmap]
+  change Algebra.TensorProduct.includeRight (R := R) (A := A) (B := Aᵐᵒᵖ) (r • a) • n =
+    r • (Algebra.TensorProduct.includeRight (R := R) (A := A) (B := Aᵐᵒᵖ) a • n)
+  rw [hmul, mul_smul]
+  exact IsScalarTower.algebraMap_smul (SEnv R A) r
+    (Algebra.TensorProduct.includeRight (R := R) (A := A) (B := Aᵐᵒᵖ) a • n)
+
+lemma rankOneSMulCommClassAAop (R A N : Type u) [CommRing R] [Ring A] [Algebra R A]
+    [AddCommGroup N] [Module R N] [Module (SEnv R A) N] :
+    letI := rankOneModuleA R A N
+    letI := rankOneModuleOpA R A N
+    SMulCommClass A Aᵐᵒᵖ N := by
+  letI hA := rankOneModuleA R A N
+  letI hAo := rankOneModuleOpA R A N
+  refine ⟨fun a b n => ?_⟩
+  have hleft : Algebra.TensorProduct.includeLeftRingHom (R := R) (A := A) (B := Aᵐᵒᵖ) a =
+      a ⊗ₜ[R] (1 : Aᵐᵒᵖ) := Algebra.TensorProduct.includeLeftRingHom_apply a
+  have hright : ((Algebra.TensorProduct.includeRight (R := R) (A := A) (B := Aᵐᵒᵖ)).toRingHom b) =
+      (1 : A) ⊗ₜ[R] b := Algebra.TensorProduct.includeRight_apply (R := R) (A := A) (B := Aᵐᵒᵖ) b
+  have hbc : (Algebra.TensorProduct.includeLeftRingHom (R := R) (A := A) (B := Aᵐᵒᵖ) a) *
+      ((Algebra.TensorProduct.includeRight (R := R) (A := A) (B := Aᵐᵒᵖ)).toRingHom b) =
+      ((Algebra.TensorProduct.includeRight (R := R) (A := A) (B := Aᵐᵒᵖ)).toRingHom b) *
+      (Algebra.TensorProduct.includeLeftRingHom (R := R) (A := A) (B := Aᵐᵒᵖ) a) := by
+    rw [hleft, hright, Algebra.TensorProduct.tmul_mul_tmul, Algebra.TensorProduct.tmul_mul_tmul]
+    simp only [mul_one, one_mul]
+  change (Algebra.TensorProduct.includeLeftRingHom (R := R) (A := A) (B := Aᵐᵒᵖ) a) •
+      ((Algebra.TensorProduct.includeRight (R := R) (A := A) (B := Aᵐᵒᵖ)).toRingHom b) • n =
+    ((Algebra.TensorProduct.includeRight (R := R) (A := A) (B := Aᵐᵒᵖ)).toRingHom b) •
+      (Algebra.TensorProduct.includeLeftRingHom (R := R) (A := A) (B := Aᵐᵒᵖ) a) • n
+  rw [← mul_smul, ← mul_smul, hbc]
+
+end Research.TwistedKahler
+
+namespace Research.TwistedKahler
+
+universe u
+
+noncomputable def rankOneBalancedEnvModule (R A N : Type u) [CommRing R] [Ring A] [Algebra R A]
+    [AddCommGroup N] [Module R N] [Module (SEnv R A) N] [IsScalarTower R (SEnv R A) N] :
+    letI := rankOneModuleA R A N
+    Module (SEnv R A) (balancedTensor (R := R) A A N) := by
+  letI hA := rankOneModuleA R A N
+  letI hAo := rankOneModuleOpA R A N
+  letI hTowerA : IsScalarTower R A N := rankOneIsScalarTowerA R A N
+  letI hTowerAo : IsScalarTower R Aᵐᵒᵖ N := rankOneIsScalarTowerOpA R A N
+  letI hCommNA : SMulCommClass A Aᵐᵒᵖ N := rankOneSMulCommClassAAop R A N
+  letI hXLeft : Module A (balancedTensor (R := R) A A N) :=
+    balancedTensorModuleLeft (R := R) (A := A) (B := A) (M := A) (N := N)
+  letI hXRight : Module Aᵐᵒᵖ (balancedTensor (R := R) A A N) :=
+    balancedTensorModuleRight (R := R) (A := A) (B := Aᵐᵒᵖ) (M := A) (N := N)
+  letI hXTowerL : IsScalarTower R A (balancedTensor (R := R) A A N) :=
+    balancedTensor_isScalarTower_left (R := R) (A := A) (B := A) (M := A) (N := N)
+  letI hXTowerR : IsScalarTower R Aᵐᵒᵖ (balancedTensor (R := R) A A N) :=
+    balancedTensor_isScalarTower_right (R := R) (A := A) (B := Aᵐᵒᵖ) (M := A) (N := N)
+  letI hXComm : SMulCommClass A Aᵐᵒᵖ (balancedTensor (R := R) A A N) :=
+    balancedTensor_smulCommClass_left_right (R := R) (A := A) (B := A) (C := Aᵐᵒᵖ)
+      (M := A) (N := N)
+  exact TensorProduct.Algebra.module (R := R) (A := A) (B := Aᵐᵒᵖ)
+    (M := balancedTensor (R := R) A A N)
+
+end Research.TwistedKahler
+
+namespace Research.TwistedKahler
+
+universe u
+
+noncomputable def rankOnePairing (R A N : Type u) [CommRing R] [Ring A] [Algebra R A]
+    [AddCommGroup N] [Module R N] [Module A N] [IsScalarTower R A N]
+    [SMulCommClass R A N] : A →ₗ[R] N →ₗ[R] N where
+  toFun a :=
+    { toFun := fun n => a • n
+      map_add' := fun n₁ n₂ => smul_add a n₁ n₂
+      map_smul' := fun r n => by
+        exact (SMulCommClass.smul_comm r a n).symm }
+  map_add' := fun a b => by
+    ext n
+    exact add_smul a b n
+  map_smul' := fun r a => by
+    ext n
+    exact IsScalarTower.smul_assoc r a n
+
+noncomputable def rankOneTensorLiftR (R A N : Type u) [CommRing R] [Ring A] [Algebra R A]
+    [AddCommGroup N] [Module R N] [Module A N] [IsScalarTower R A N]
+    [SMulCommClass R A N] :
+    balancedTensor (R := R) A A N →ₗ[R] N :=
+  balancedTensorLift (R := R) (A := A) (M := A) (N := N)
+    (rankOnePairing R A N) (fun m a n => by
+      change (MulOpposite.op a • m) • n = m • (a • n)
+      rw [op_smul_eq_mul, mul_smul])
+
+@[simp] lemma rankOneTensorLiftR_balMk (R A N : Type u) [CommRing R] [Ring A] [Algebra R A]
+    [AddCommGroup N] [Module R N] [Module A N] [IsScalarTower R A N]
+    [SMulCommClass R A N] (m : A) (n : N) :
+    rankOneTensorLiftR R A N (balMk (R := R) A A N (m ⊗ₜ[R] n)) = m • n := rfl
+
+lemma env_smul_tmul (R A N : Type u) [CommRing R] [Ring A] [Algebra R A]
+    [AddCommGroup N] [Module R N] [Module (SEnv R A) N]
+    (a : A) (b : Aᵐᵒᵖ) (n : N) :
+    (a ⊗ₜ[R] b) • n = (a ⊗ₜ[R] (1 : Aᵐᵒᵖ)) • ((1 : A) ⊗ₜ[R] b) • n := by
+  rw [← mul_smul]
+  congr 1
+  rw [Algebra.TensorProduct.tmul_mul_tmul]
+  simp only [mul_one, one_mul]
+
+noncomputable def rankOneForwardLinearMap (R A N : Type u) [CommRing R] [Ring A] [Algebra R A]
+    [AddCommGroup N] [Module R N] [Module (SEnv R A) N] [IsScalarTower R (SEnv R A) N] :
+    letI := rankOneModuleA R A N
+    letI := rankOneModuleOpA R A N
+    letI := rankOneBalancedEnvModule R A N
+    balancedTensor (R := R) A A N →ₗ[SEnv R A] N := by
+  letI hA := rankOneModuleA R A N
+  letI hAo := rankOneModuleOpA R A N
+  letI hTowerA : IsScalarTower R A N := rankOneIsScalarTowerA R A N
+  letI hTowerAo : IsScalarTower R Aᵐᵒᵖ N := rankOneIsScalarTowerOpA R A N
+  letI hCommNA : SMulCommClass A Aᵐᵒᵖ N := rankOneSMulCommClassAAop R A N
+  letI hCommRA : SMulCommClass R A N := inferInstance
+  letI hXLeft : Module A (balancedTensor (R := R) A A N) :=
+    balancedTensorModuleLeft (R := R) (A := A) (B := A) (M := A) (N := N)
+  letI hXRight : Module Aᵐᵒᵖ (balancedTensor (R := R) A A N) :=
+    balancedTensorModuleRight (R := R) (A := A) (B := Aᵐᵒᵖ) (M := A) (N := N)
+  letI hXTowerL : IsScalarTower R A (balancedTensor (R := R) A A N) :=
+    balancedTensor_isScalarTower_left (R := R) (A := A) (B := A) (M := A) (N := N)
+  letI hXTowerR : IsScalarTower R Aᵐᵒᵖ (balancedTensor (R := R) A A N) :=
+    balancedTensor_isScalarTower_right (R := R) (A := A) (B := Aᵐᵒᵖ) (M := A) (N := N)
+  letI hXComm : SMulCommClass A Aᵐᵒᵖ (balancedTensor (R := R) A A N) :=
+    balancedTensor_smulCommClass_left_right (R := R) (A := A) (B := A) (C := Aᵐᵒᵖ)
+      (M := A) (N := N)
+  letI hXEnv : Module (SEnv R A) (balancedTensor (R := R) A A N) :=
+    TensorProduct.Algebra.module (R := R) (A := A) (B := Aᵐᵒᵖ)
+      (M := balancedTensor (R := R) A A N)
+  let φR : balancedTensor (R := R) A A N →ₗ[R] N := rankOneTensorLiftR R A N
+  have hleft : ∀ (a : A) (x : balancedTensor (R := R) A A N),
+      φR (a • x) = a • φR x := by
+    intro a x
+    refine balancedTensor_induction (P := fun x => φR (a • x) = a • φR x)
+      (fun m n => ?_) (fun x y hx hy => ?_) x
+    · change φR (balancedTensorSMulLeft (R := R) (A := A) (B := A) (M := A) (N := N) a
+          (balMk (R := R) A A N (m ⊗ₜ[R] n))) =
+        a • φR (balMk (R := R) A A N (m ⊗ₜ[R] n))
+      rw [balancedTensorSMulLeft_balMk_tmul, rankOneTensorLiftR_balMk, rankOneTensorLiftR_balMk]
+      rw [smul_eq_mul]
+      exact mul_smul a m n
+    · rw [smul_add, map_add, map_add, smul_add, hx, hy]
+  have hright : ∀ (b : Aᵐᵒᵖ) (x : balancedTensor (R := R) A A N),
+      φR (b • x) = b • φR x := by
+    intro b x
+    refine balancedTensor_induction (P := fun x => φR (b • x) = b • φR x)
+      (fun m n => ?_) (fun x y hx hy => ?_) x
+    · change φR (balancedTensorSMulRight (R := R) (A := A) (B := Aᵐᵒᵖ) (M := A) (N := N) b
+          (balMk (R := R) A A N (m ⊗ₜ[R] n))) =
+        b • φR (balMk (R := R) A A N (m ⊗ₜ[R] n))
+      rw [balancedTensorSMulRight_tmulS, rankOneTensorLiftR_balMk, rankOneTensorLiftR_balMk]
+      exact SMulCommClass.smul_comm m b n
+    · rw [smul_add, map_add, map_add, smul_add, hx, hy]
+  refine
+    { toFun := φR
+      map_add' := φR.map_add
+      map_smul' := ?_ }
+  intro s x
+  induction s using TensorProduct.inductionOn with
+  | tmul a b =>
+    change φR ((a ⊗ₜ[R] b) • x) = (a ⊗ₜ[R] b) • φR x
+    rw [TensorProduct.Algebra.smul_def, hleft, hright]
+    rw [rankOneModuleA_smul, rankOneModuleOpA_smul_generic]
+    exact (env_smul_tmul R A N a b (φR x)).symm
+  | add s t ihs iht =>
+    simp only [RingHom.id_apply] at ihs iht ⊢
+    rw [add_smul, map_add, ihs, iht, add_smul]
+
+end Research.TwistedKahler
+
+namespace Research.TwistedKahler
+
+universe u
+
+lemma balMk_one_tmul_smul_eq (R A N : Type u) [CommRing R] [Ring A] [Algebra R A]
+    [AddCommGroup N] [Module R N] [Module A N] (m : A) (n : N) :
+    balMk (R := R) A A N ((1 : A) ⊗ₜ[R] (m • n)) =
+      balMk (R := R) A A N (m ⊗ₜ[R] n) := by
+  have h := balMk_balance (R := R) (A := A) (M := A) (N := N) (1 : A) m n
+  have hop : MulOpposite.op m • (1 : A) = m := by
+    rw [op_smul_eq_mul]
+    simp only [one_mul]
+  rw [hop] at h
+  exact h.symm
+
+/-- The rank-one equivalence `A ⊗_A N ≃ N`, `a ⊗ n ↦ a · n`, with inverse
+`n ↦ 1 ⊗ n`. -/
+noncomputable def rankOneTensorEquiv (R A N : Type u) [CommRing R] [Ring A] [Algebra R A]
+    [AddCommGroup N] [Module R N] [Module (SEnv R A) N] [IsScalarTower R (SEnv R A) N] :
+    letI := rankOneModuleA R A N
+    letI := rankOneModuleOpA R A N
+    letI := rankOneBalancedEnvModule R A N
+    balancedTensor (R := R) A A N ≃ₗ[SEnv R A] N := by
+  letI hA := rankOneModuleA R A N
+  letI hAo := rankOneModuleOpA R A N
+  letI hTowerA : IsScalarTower R A N := rankOneIsScalarTowerA R A N
+  letI hTowerAo : IsScalarTower R Aᵐᵒᵖ N := rankOneIsScalarTowerOpA R A N
+  letI hCommNA : SMulCommClass A Aᵐᵒᵖ N := rankOneSMulCommClassAAop R A N
+  letI hCommRA : SMulCommClass R A N := inferInstance
+  letI hXLeft : Module A (balancedTensor (R := R) A A N) :=
+    balancedTensorModuleLeft (R := R) (A := A) (B := A) (M := A) (N := N)
+  letI hXRight : Module Aᵐᵒᵖ (balancedTensor (R := R) A A N) :=
+    balancedTensorModuleRight (R := R) (A := A) (B := Aᵐᵒᵖ) (M := A) (N := N)
+  letI hXTowerL : IsScalarTower R A (balancedTensor (R := R) A A N) :=
+    balancedTensor_isScalarTower_left (R := R) (A := A) (B := A) (M := A) (N := N)
+  letI hXTowerR : IsScalarTower R Aᵐᵒᵖ (balancedTensor (R := R) A A N) :=
+    balancedTensor_isScalarTower_right (R := R) (A := A) (B := Aᵐᵒᵖ) (M := A) (N := N)
+  letI hXComm : SMulCommClass A Aᵐᵒᵖ (balancedTensor (R := R) A A N) :=
+    balancedTensor_smulCommClass_left_right (R := R) (A := A) (B := A) (C := Aᵐᵒᵖ)
+      (M := A) (N := N)
+  letI hXEnv : Module (SEnv R A) (balancedTensor (R := R) A A N) :=
+    TensorProduct.Algebra.module (R := R) (A := A) (B := Aᵐᵒᵖ)
+      (M := balancedTensor (R := R) A A N)
+  let φ : balancedTensor (R := R) A A N →ₗ[SEnv R A] N :=
+    rankOneForwardLinearMap R A N
+  have hφ_balMk : ∀ (m : A) (n : N),
+      φ (balMk (R := R) A A N (m ⊗ₜ[R] n)) = m • n := by
+    intro m n
+    exact rankOneTensorLiftR_balMk R A N m n
+  have hφ_section : ∀ n : N,
+      φ (balMk (R := R) A A N ((1 : A) ⊗ₜ[R] n)) = n := by
+    intro n
+    rw [hφ_balMk]
+    exact one_smul A n
+  have hsection_φ : ∀ x : balancedTensor (R := R) A A N,
+      balMk (R := R) A A N ((1 : A) ⊗ₜ[R] φ x) = x := by
+    refine balancedTensor_induction
+      (P := fun x => balMk (R := R) A A N ((1 : A) ⊗ₜ[R] φ x) = x)
+      (fun m n => ?_) (fun x y hx hy => ?_)
+    · rw [hφ_balMk]
+      exact balMk_one_tmul_smul_eq R A N m n
+    · rw [map_add]
+      rw [TensorProduct.tmul_add, balMk_add, hx, hy]
+  exact
+    { toLinearMap := φ
+      invFun := fun n => balMk (R := R) A A N ((1 : A) ⊗ₜ[R] n)
+      left_inv := hsection_φ
+      right_inv := hφ_section }
+
+@[simp] lemma rankOneTensorEquiv_balMk (R A N : Type u) [CommRing R] [Ring A] [Algebra R A]
+    [AddCommGroup N] [Module R N] [Module (SEnv R A) N] [IsScalarTower R (SEnv R A) N]
+    (m : A) (n : N) :
+    letI := rankOneModuleA R A N
+    letI := rankOneModuleOpA R A N
+    letI := rankOneBalancedEnvModule R A N
+    rankOneTensorEquiv R A N (balMk (R := R) A A N (m ⊗ₜ[R] n)) =
+      leftAct (R := R) (S := A) m n := by
+  letI hA := rankOneModuleA R A N
+  letI hAo := rankOneModuleOpA R A N
+  letI hEnv := rankOneBalancedEnvModule R A N
+  letI hTowerA : IsScalarTower R A N := rankOneIsScalarTowerA R A N
+  letI hCommNA : SMulCommClass A Aᵐᵒᵖ N := rankOneSMulCommClassAAop R A N
+  letI hCommRA : SMulCommClass R A N := inferInstance
+  change rankOneTensorLiftR R A N (balMk (R := R) A A N (m ⊗ₜ[R] n)) = _
+  rw [rankOneTensorLiftR_balMk]
+  exact rankOneModuleA_smul R A N m n
+
+@[simp] lemma rankOneTensorEquiv_symm_apply (R A N : Type u) [CommRing R] [Ring A] [Algebra R A]
+    [AddCommGroup N] [Module R N] [Module (SEnv R A) N] [IsScalarTower R (SEnv R A) N]
+    (n : N) :
+    letI := rankOneModuleA R A N
+    letI := rankOneModuleOpA R A N
+    letI := rankOneBalancedEnvModule R A N
+    (rankOneTensorEquiv R A N).symm n =
+      balMk (R := R) A A N ((1 : A) ⊗ₜ[R] n) := rfl
+
+theorem rankOneTensorEquivNonempty (R A N : Type u) [CommRing R] [Ring A] [Algebra R A]
+    [AddCommGroup N] [Module R N] [Module (SEnv R A) N] [IsScalarTower R (SEnv R A) N] :
+    letI := rankOneModuleA R A N
+    letI := rankOneModuleOpA R A N
+    letI := rankOneBalancedEnvModule R A N
+    Nonempty (balancedTensor (R := R) A A N ≃ₗ[SEnv R A] N) := by
+  letI hA := rankOneModuleA R A N
+  letI hAo := rankOneModuleOpA R A N
+  letI hEnv := rankOneBalancedEnvModule R A N
+  exact ⟨rankOneTensorEquiv R A N⟩
+
+end Research.TwistedKahler
+
+namespace Research.TwistedKahler
+
+universe u
+
+noncomputable def rankOneBalancedEnvTower (R A N : Type u) [CommRing R] [Ring A] [Algebra R A]
+    [AddCommGroup N] [Module R N] [Module (SEnv R A) N] [IsScalarTower R (SEnv R A) N] :
+    letI := rankOneModuleA R A N
+    letI := rankOneModuleOpA R A N
+    letI := rankOneBalancedEnvModule R A N
+    IsScalarTower R (SEnv R A) (balancedTensor (R := R) A A N) := by
+  letI hA := rankOneModuleA R A N
+  letI hAo := rankOneModuleOpA R A N
+  letI hTowerA : IsScalarTower R A N := rankOneIsScalarTowerA R A N
+  letI hTowerAo : IsScalarTower R Aᵐᵒᵖ N := rankOneIsScalarTowerOpA R A N
+  letI hCommNA : SMulCommClass A Aᵐᵒᵖ N := rankOneSMulCommClassAAop R A N
+  letI hXLeft : Module A (balancedTensor (R := R) A A N) :=
+    balancedTensorModuleLeft (R := R) (A := A) (B := A) (M := A) (N := N)
+  letI hXRight : Module Aᵐᵒᵖ (balancedTensor (R := R) A A N) :=
+    balancedTensorModuleRight (R := R) (A := A) (B := Aᵐᵒᵖ) (M := A) (N := N)
+  letI hXTowerL : IsScalarTower R A (balancedTensor (R := R) A A N) :=
+    balancedTensor_isScalarTower_left (R := R) (A := A) (B := A) (M := A) (N := N)
+  letI hXTowerR : IsScalarTower R Aᵐᵒᵖ (balancedTensor (R := R) A A N) :=
+    balancedTensor_isScalarTower_right (R := R) (A := A) (B := Aᵐᵒᵖ) (M := A) (N := N)
+  letI hXComm : SMulCommClass A Aᵐᵒᵖ (balancedTensor (R := R) A A N) :=
+    balancedTensor_smulCommClass_left_right (R := R) (A := A) (B := A) (C := Aᵐᵒᵖ)
+      (M := A) (N := N)
+  letI hXEnv : Module (SEnv R A) (balancedTensor (R := R) A A N) :=
+    TensorProduct.Algebra.module (R := R) (A := A) (B := Aᵐᵒᵖ)
+      (M := balancedTensor (R := R) A A N)
+  exact IsScalarTower.of_algebraMap_smul fun r x => by
+    calc
+      algebraMap R (SEnv R A) r • x =
+          (algebraMap R A r ⊗ₜ[R] (1 : Aᵐᵒᵖ)) • x := by
+        rw [Algebra.TensorProduct.algebraMap_apply]
+      _ = algebraMap R A r • (1 : Aᵐᵒᵖ) • x := by
+        rw [TensorProduct.Algebra.smul_def]
+      _ = algebraMap R A r • x := by rw [one_smul]
+      _ = r • x := IsScalarTower.algebraMap_smul A r x
+
+noncomputable def leftMulLinear (R A M : Type u) [CommRing R] [Ring A] [Algebra R A]
+    [AddCommGroup M] [Module R M] [Module (SEnv R A) M] [IsScalarTower R (SEnv R A) M]
+    (m : M) : A →ₗ[R] M where
+  toFun x := leftAct (R := R) (S := A) x m
+  map_add' := fun x y => leftAct_add_left (R := R) (S := A) x y m
+  map_smul' := fun r x => leftAct_smul_left (R := R) (S := A) r x m
+
+noncomputable def innerTwistedDerivation (R A M : Type u) [CommRing R] [Ring A] [Algebra R A]
+    [AddCommGroup M] [Module R M] [Module (SEnv R A) M] [IsScalarTower R (SEnv R A) M]
+    (σ τ : A ≃ₐ[R] A) (w : M) :
+    TwistedDerivation (R := R) (S := A) σ τ M where
+  toLinearMap :=
+    (rightMulLinear (R := R) (S := A) w).comp τ.toAlgHom.toLinearMap -
+      (leftMulLinear R A M w).comp σ.toAlgHom.toLinearMap
+  leibniz := by
+    intro x y
+    have hτ : τ (x * y) = τ x * τ y := _root_.map_mul τ x y
+    have hσ : σ (x * y) = σ x * σ y := _root_.map_mul σ x y
+    change rightAct (R := R) (S := A) w (τ (x * y)) -
+        leftAct (R := R) (S := A) (σ (x * y)) w =
+      rightAct (R := R) (S := A)
+          (rightAct (R := R) (S := A) w (τ x) -
+            leftAct (R := R) (S := A) (σ x) w) (τ y) +
+        leftAct (R := R) (S := A) (σ x)
+          (rightAct (R := R) (S := A) w (τ y) -
+            leftAct (R := R) (S := A) (σ y) w)
+    rw [hτ, hσ, rightAct_sub_first, leftAct_sub]
+    rw [← leftAct_rightAct (R := R) (S := A) (σ x) w (τ y)]
+    rw [← rightAct_rightAct (R := R) (S := A) w (τ x) (τ y),
+      ← leftAct_leftAct (R := R) (S := A) (σ x) (σ y) w]
+    abel
+
+lemma innerTwistedDerivation_isInner (R A M : Type u) [CommRing R] [Ring A] [Algebra R A]
+    [AddCommGroup M] [Module R M] [Module (SEnv R A) M] [IsScalarTower R (SEnv R A) M]
+    (σ τ : A ≃ₐ[R] A) (w : M) :
+    IsInnerTwistedDerivation (R := R) (S := A) σ τ
+      (innerTwistedDerivation R A M σ τ w) :=
+  ⟨w, fun _ => rfl⟩
+
+lemma linearEquiv_map_leftAct {R A M N : Type u} [CommRing R] [Ring A] [Algebra R A]
+    [AddCommGroup M] [Module R M] [Module (SEnv R A) M]
+    [AddCommGroup N] [Module R N] [Module (SEnv R A) N]
+    (e : M ≃ₗ[SEnv R A] N) (x : A) (m : M) :
+    e (leftAct (R := R) (S := A) x m) =
+      leftAct (R := R) (S := A) x (e m) := by
+  unfold leftAct
+  exact e.map_smul (x ⊗ₜ[R] (1 : Aᵐᵒᵖ)) m
+
+lemma linearEquiv_map_rightAct {R A M N : Type u} [CommRing R] [Ring A] [Algebra R A]
+    [AddCommGroup M] [Module R M] [Module (SEnv R A) M]
+    [AddCommGroup N] [Module R N] [Module (SEnv R A) N]
+    (e : M ≃ₗ[SEnv R A] N) (m : M) (x : A) :
+    e (rightAct (R := R) (S := A) m x) =
+      rightAct (R := R) (S := A) (e m) x := by
+  unfold rightAct
+  exact e.map_smul ((1 : A) ⊗ₜ[R] MulOpposite.op x) m
+
+noncomputable def TwistedDerivation.postcomp {R A M N : Type u} [CommRing R] [Ring A] [Algebra R A]
+    [AddCommGroup M] [Module R M] [Module (SEnv R A) M] [IsScalarTower R (SEnv R A) M]
+    [AddCommGroup N] [Module R N] [Module (SEnv R A) N] [IsScalarTower R (SEnv R A) N]
+    {σ τ : A ≃ₐ[R] A} (e : M ≃ₗ[SEnv R A] N)
+    (D : TwistedDerivation (R := R) (S := A) σ τ M) :
+    TwistedDerivation (R := R) (S := A) σ τ N where
+  toLinearMap :=
+    { toFun := fun x => e (D.toLinearMap x)
+      map_add' := fun x y => by rw [map_add, map_add]
+      map_smul' := fun r x => by
+        calc
+          e (D.toLinearMap (r • x)) = e (r • D.toLinearMap x) := by
+            rw [D.toLinearMap.map_smul]
+          _ = e ((algebraMap R (SEnv R A) r) • D.toLinearMap x) := by
+            rw [IsScalarTower.algebraMap_smul (SEnv R A) r (D.toLinearMap x)]
+          _ = (algebraMap R (SEnv R A) r) • e (D.toLinearMap x) :=
+            e.map_smul (algebraMap R (SEnv R A) r) (D.toLinearMap x)
+          _ = r • e (D.toLinearMap x) := by
+            rw [IsScalarTower.algebraMap_smul (SEnv R A) r (e (D.toLinearMap x))] }
+  leibniz := by
+    intro x y
+    have h := congrArg e (D.leibniz x y)
+    change e (D.toLinearMap (x * y)) =
+      e (rightAct (R := R) (S := A) (D.toLinearMap x) (τ y) +
+        leftAct (R := R) (S := A) (σ x) (D.toLinearMap y)) at h
+    rw [map_add, linearEquiv_map_rightAct, linearEquiv_map_leftAct] at h
+    exact h
+
+lemma isInner_postcomp_iff {R A M N : Type u} [CommRing R] [Ring A] [Algebra R A]
+    [AddCommGroup M] [Module R M] [Module (SEnv R A) M] [IsScalarTower R (SEnv R A) M]
+    [AddCommGroup N] [Module R N] [Module (SEnv R A) N] [IsScalarTower R (SEnv R A) N]
+    {σ τ : A ≃ₐ[R] A} (e : M ≃ₗ[SEnv R A] N)
+    (D : TwistedDerivation (R := R) (S := A) σ τ M) :
+    IsInnerTwistedDerivation (R := R) (S := A) σ τ
+        (TwistedDerivation.postcomp e D) ↔
+      IsInnerTwistedDerivation (R := R) (S := A) σ τ D := by
+  constructor
+  · rintro ⟨n, hn⟩
+    refine ⟨e.symm n, fun x => ?_⟩
+    have hx := hn x
+    change e (D.toLinearMap x) =
+      rightAct (R := R) (S := A) n (τ x) -
+        leftAct (R := R) (S := A) (σ x) n at hx
+    apply e.injective
+    calc
+      e (D.toLinearMap x) =
+          rightAct (R := R) (S := A) n (τ x) -
+            leftAct (R := R) (S := A) (σ x) n := hx
+      _ = e (rightAct (R := R) (S := A) (e.symm n) (τ x) -
+            leftAct (R := R) (S := A) (σ x) (e.symm n)) := by
+        rw [map_sub, linearEquiv_map_rightAct, linearEquiv_map_leftAct,
+          e.apply_symm_apply]
+  · rintro ⟨w, hw⟩
+    refine ⟨e w, fun x => ?_⟩
+    change e (D.toLinearMap x) = _
+    rw [hw x, map_sub, linearEquiv_map_rightAct, linearEquiv_map_leftAct]
+
+lemma innerDerivation_image_eq {R A M N : Type u} [CommRing R] [Ring A] [Algebra R A]
+    [AddCommGroup M] [Module R M] [Module (SEnv R A) M] [IsScalarTower R (SEnv R A) M]
+    [AddCommGroup N] [Module R N] [Module (SEnv R A) N] [IsScalarTower R (SEnv R A) N]
+    (σ τ : A ≃ₐ[R] A) (e : M ≃ₗ[SEnv R A] N) :
+    Set.image (TwistedDerivation.postcomp (σ := σ) (τ := τ) e)
+        {D : TwistedDerivation (R := R) (S := A) σ τ M |
+          IsInnerTwistedDerivation (R := R) (S := A) σ τ D} =
+      {D : TwistedDerivation (R := R) (S := A) σ τ N |
+        IsInnerTwistedDerivation (R := R) (S := A) σ τ D} := by
+  ext D
+  constructor
+  · rintro ⟨D₀, hD₀, rfl⟩
+    exact (isInner_postcomp_iff e D₀).mpr hD₀
+  · intro hD
+    refine ⟨TwistedDerivation.postcomp (σ := σ) (τ := τ) e.symm D, ?_, ?_⟩
+    · exact (isInner_postcomp_iff e.symm D).mpr hD
+    · apply TwistedDerivation.ext_linearMap
+      apply LinearMap.ext
+      intro x
+      change e (e.symm (D.toLinearMap x)) = D.toLinearMap x
+      exact e.apply_symm_apply (D.toLinearMap x)
+
+end Research.TwistedKahler
+
+namespace Research.TwistedKahler
+
+universe u
+
+/-- **Rank-one inner twisted derivations** (`prop:inner-rank-one`).
+
+For a unital `R`-algebra `A` and a unital `A`-bimodule `N`, the balanced
+tensor `A ⊗_A N` is `SEnv R A`-linearly isomorphic to `N` via
+`a ⊗ n ↦ a · n` (inverse `n ↦ 1 ⊗ n`).  The third `A` of the paper's
+triple `A ⊗_A N ⊗_A A` is absorbed into the bimodule structure on `N`;
+with an explicit tensor `b` the map is `a ⊗ n ⊗ b ↦ a · n · b`.
+
+Consequently, every such `SEnv R A`-linear equivalence carries inner
+`(σ, τ)`-derivations on `A ⊗_A N` onto inner `(σ, τ)`-derivations on `N`. -/
+theorem rank_one_inner {R A : Type u} [CommRing R] [Ring A] [Algebra R A]
+    (σ τ : A ≃ₐ[R] A) (N : Type u) [AddCommGroup N] [Module R N]
+    [Module (SEnv R A) N] [IsScalarTower R (SEnv R A) N] :
+    letI := rankOneModuleA R A N
+    letI := rankOneModuleOpA R A N
+    letI := rankOneBalancedEnvModule R A N
+    letI := rankOneBalancedEnvTower R A N
+    Nonempty (balancedTensor (R := R) A A N ≃ₗ[SEnv R A] N) ∧
+      (∀ e : balancedTensor (R := R) A A N ≃ₗ[SEnv R A] N,
+        Set.image (TwistedDerivation.postcomp (σ := σ) (τ := τ) e)
+            {D : TwistedDerivation (R := R) (S := A) σ τ
+                (balancedTensor (R := R) A A N) |
+              IsInnerTwistedDerivation (R := R) (S := A) σ τ D} =
+          {D : TwistedDerivation (R := R) (S := A) σ τ N |
+            IsInnerTwistedDerivation (R := R) (S := A) σ τ D}) := by
+  letI hA := rankOneModuleA R A N
+  letI hAo := rankOneModuleOpA R A N
+  letI hEnv := rankOneBalancedEnvModule R A N
+  letI hTower := rankOneBalancedEnvTower R A N
+  constructor
+  · exact rankOneTensorEquivNonempty R A N
+  · intro e
+    exact innerDerivation_image_eq (R := R) (A := A) (M := balancedTensor (R := R) A A N)
+      (N := N) σ τ e
+
+end Research.TwistedKahler
+
+/-! ### Commutative description (`prop:commutative`) -/
+
+namespace Research.TwistedKahler
+
+open scoped TensorProduct
+open MulOpposite
+
+universe u
+
+variable {R : Type u} [CommRing R] {S : Type u} [CommRing S] [Algebra R S]
+
+/-! ### The commutative-model algebra map `q` and its kernel -/
+
+/-- The `R`-algebra map `S^e → S`, `a ⊗ op b ↦ τ(σ⁻¹ a) b`. -/
+noncomputable def qComm (σ τ : S ≃ₐ[R] S) : SEnv R S →ₐ[R] S :=
+  Algebra.TensorProduct.lift ((τ.toAlgHom.comp σ.symm.toAlgHom))
+    ((AlgEquiv.toOpposite R S).symm.toAlgHom) (fun _ _ => Commute.all _ _)
+
+theorem qComm_tmul (σ τ : S ≃ₐ[R] S) (a : S) (b : S) :
+    qComm σ τ (a ⊗ₜ[R] MulOpposite.op b) = τ (σ.symm a) * b := by
+  simp [qComm, Algebra.TensorProduct.lift_tmul]
+
+theorem qComm_surjective (σ τ : S ≃ₐ[R] S) : Function.Surjective (qComm σ τ) := by
+  intro s
+  refine ⟨σ (τ.symm s) ⊗ₜ[R] MulOpposite.op (1 : S), ?_⟩
+  rw [qComm_tmul, AlgEquiv.symm_apply_apply, AlgEquiv.apply_symm_apply, mul_one]
+
+/-- The element `u_x = 1 ⊗ τ(x) − σ(x) ⊗ 1` of `S^e`. -/
+noncomputable def uElem (σ τ : S ≃ₐ[R] S) (x : S) : SEnv R S :=
+  (1 : S) ⊗ₜ[R] MulOpposite.op (τ x) - σ x ⊗ₜ[R] (1 : Sᵐᵒᵖ)
+
+lemma qComm_uElem (σ τ : S ≃ₐ[R] S) (x : S) : qComm σ τ (uElem σ τ x) = 0 := by
+  unfold uElem
+  rw [map_sub, qComm_tmul]
+  rw [show (1 : Sᵐᵒᵖ) = MulOpposite.op (1 : S) from rfl, qComm_tmul]
+  rw [map_one σ.symm, map_one τ, one_mul, AlgEquiv.symm_apply_apply σ x, mul_one, sub_self]
+
+lemma pure_tensor_phi (σ τ : S ≃ₐ[R] S) (a b : S) :
+    a ⊗ₜ[R] MulOpposite.op b - (1 : S) ⊗ₜ[R] MulOpposite.op (qComm σ τ (a ⊗ₜ[R] MulOpposite.op b))
+      = -(uElem σ τ (σ.symm a) * ((1 : S) ⊗ₜ[R] MulOpposite.op b)) := by
+  rw [qComm_tmul, uElem, sub_mul]
+  rw [Algebra.TensorProduct.tmul_mul_tmul, Algebra.TensorProduct.tmul_mul_tmul]
+  rw [mul_one, one_mul]
+  have hcomm : (MulOpposite.op (τ (σ.symm a)) : Sᵐᵒᵖ) * MulOpposite.op b = MulOpposite.op (τ (σ.symm a) * b) := by
+    rw [← MulOpposite.op_mul]
+    congr 1
+    exact mul_comm _ _
+  rw [hcomm]
+  have hσ : σ (σ.symm a) = a := σ.apply_symm_apply a
+  rw [hσ, mul_one]
+  abel
+
+lemma phi_mem_span (σ τ : S ≃ₐ[R] S) (z : SEnv R S) :
+    z - (1 : S) ⊗ₜ[R] MulOpposite.op (qComm σ τ z) ∈
+      Submodule.span (SEnv R S) (Set.range (uElem σ τ)) := by
+  induction z using TensorProduct.inductionOn with
+  | tmul a b =>
+    rw [show b = MulOpposite.op (MulOpposite.unop b) from rfl]
+    rw [pure_tensor_phi, mul_comm]
+    exact Submodule.neg_mem _ (Submodule.smul_mem _ _ (Submodule.subset_span ⟨σ.symm a, rfl⟩))
+  | add z w ihz ihw =>
+    have h : z + w - (1 : S) ⊗ₜ[R] MulOpposite.op (qComm σ τ (z + w))
+        = (z - (1 : S) ⊗ₜ[R] MulOpposite.op (qComm σ τ z)) +
+          (w - (1 : S) ⊗ₜ[R] MulOpposite.op (qComm σ τ w)) := by
+      rw [map_add, MulOpposite.op_add, TensorProduct.tmul_add]
+      abel
+    rw [h]
+    exact Submodule.add_mem _ ihz ihw
+
+/-- The kernel of `q_{σ,τ}` is generated as an `S^e`-module by the elements `u_x`. -/
+theorem ker_qComm_eq_span_uElem (σ τ : S ≃ₐ[R] S) :
+    RingHom.ker (qComm σ τ) = Submodule.span (SEnv R S) (Set.range (uElem σ τ)) := by
+  apply le_antisymm
+  · intro z hz
+    rw [RingHom.mem_ker] at hz
+    have h := phi_mem_span σ τ z
+    rwa [hz, MulOpposite.op_zero, TensorProduct.tmul_zero, sub_zero] at h
+  · apply Submodule.span_le.mpr
+    rintro _ ⟨x, rfl⟩
+    rw [SetLike.mem_coe, RingHom.mem_ker]
+    exact qComm_uElem σ τ x
+
+/-! ### Additivity, `R`-linearity and Leibniz rule for `u` -/
+
+lemma uElem_add (σ τ : S ≃ₐ[R] S) (x y : S) :
+    uElem σ τ (x + y) = uElem σ τ x + uElem σ τ y := by
+  simp only [uElem, map_add, MulOpposite.op_add]
+  rw [TensorProduct.tmul_add, TensorProduct.add_tmul]
+  abel
+
+lemma uElem_smul (σ τ : S ≃ₐ[R] S) (r : R) (x : S) :
+    uElem σ τ (r • x) = r • uElem σ τ x := by
+  simp only [uElem, map_smul]
+  rw [MulOpposite.op_smul, TensorProduct.tmul_smul]
+  rw [smul_sub, TensorProduct.smul_tmul', TensorProduct.smul_tmul']
+
+lemma uElem_leibniz (σ τ : S ≃ₐ[R] S) (x y : S) :
+    uElem σ τ (x * y) =
+      ((1 : S) ⊗ₜ[R] MulOpposite.op (τ y)) * uElem σ τ x +
+      ((σ x) ⊗ₜ[R] (1 : Sᵐᵒᵖ)) * uElem σ τ y := by
+  simp only [uElem, map_mul]
+  rw [mul_sub, mul_sub]
+  simp only [Algebra.TensorProduct.tmul_mul_tmul]
+  simp only [MulOpposite.op_mul, one_mul, mul_one]
+  abel
+
+/-! ### The derivation `D_J : S → J`, `D_J x = u_x` -/
+
+noncomputable def D_J (σ τ : S ≃ₐ[R] S) :
+    TwistedDerivation (R := R) (S := S) σ τ ↥(RingHom.ker (qComm σ τ)) where
+  toLinearMap :=
+    { toFun := fun x => ⟨uElem σ τ x, by rw [RingHom.mem_ker]; exact qComm_uElem σ τ x⟩
+      map_add' := by intro x y; apply Subtype.ext; exact uElem_add σ τ x y
+      map_smul' := by intro r x; apply Subtype.ext; exact uElem_smul σ τ r x }
+  leibniz := by
+    intro x y
+    apply Subtype.ext
+    show uElem σ τ (x * y) =
+      ((1 : S) ⊗ₜ[R] MulOpposite.op (τ y)) • uElem σ τ x +
+        ((σ x) ⊗ₜ[R] (1 : Sᵐᵒᵖ)) • uElem σ τ y
+    rw [smul_eq_mul, smul_eq_mul]
+    exact uElem_leibniz σ τ x y
+
+lemma derivLiftOmega_D_J_freeD (σ τ : S ≃ₐ[R] S) (x : S) :
+    derivLiftOmega (R := R) (S := S) σ τ (D_J σ τ) (freeDClass (R := R) (S := S) σ τ x) =
+      ⟨uElem σ τ x, by rw [RingHom.mem_ker]; exact qComm_uElem σ τ x⟩ := by
+  change derivFreeMap (R := R) (S := S) σ τ (D_J σ τ) (freeD (R := R) (S := S) x) = _
+  rw [derivFreeMap_freeD]
+  rfl
+
+/-! ### The `R`-linear map `Φ_D : S^e → Ω`, `a ⊗ op b ↦ −D(σ⁻¹ a)·b` -/
+
+noncomputable def phiBilin (σ τ : S ≃ₐ[R] S) :
+    S →ₗ[R] (Sᵐᵒᵖ →ₗ[R] Omega (R := R) (S := S) σ τ) where
+  toFun := fun a =>
+    { toFun := fun b =>
+        - rightAct (R := R) (S := S)
+            ((universalDerivation (R := R) (S := S) σ τ).toLinearMap (σ.symm a))
+            (MulOpposite.unop b)
+      map_add' := by
+        intro b₁ b₂
+        rw [MulOpposite.unop_add, rightAct_add, neg_add]
+      map_smul' := by
+        intro r b
+        rw [MulOpposite.unop_smul, rightAct_smul, smul_neg]
+        rfl }
+  map_add' := by
+    intro a₁ a₂
+    ext b
+    simp only [LinearMap.coe_mk, AddHom.coe_mk, LinearMap.add_apply]
+    rw [map_add, map_add, rightAct_add_first, neg_add]
+  map_smul' := by
+    intro r a
+    ext b
+    simp only [LinearMap.coe_mk, AddHom.coe_mk, LinearMap.smul_apply]
+    rw [map_smul, map_smul, rightAct_smul_first, smul_neg]
+    rfl
+
+noncomputable def phiD (σ τ : S ≃ₐ[R] S) : SEnv R S →ₗ[R] Omega (R := R) (S := S) σ τ :=
+  TensorProduct.lift (phiBilin σ τ)
+
+lemma phiD_tmul (σ τ : S ≃ₐ[R] S) (a b : S) :
+    phiD σ τ (a ⊗ₜ[R] MulOpposite.op b) =
+      - rightAct (R := R) (S := S)
+          ((universalDerivation (R := R) (S := S) σ τ).toLinearMap (σ.symm a)) b := by
+  simp [phiD, phiBilin]
+
+lemma rightAct_zero_snd {M : Type u} [AddCommGroup M] [Module (SEnv R S) M] (m : M) :
+    rightAct (R := R) (S := S) m (0 : S) = 0 := by
+  unfold rightAct
+  have h : ((1 : S) ⊗ₜ[R] MulOpposite.op (0 : S)) = (0 : SEnv R S) := by
+    rw [MulOpposite.op_zero, TensorProduct.tmul_zero]
+  rw [h, zero_smul]
+
+lemma rightAct_neg_first {M : Type u} [AddCommGroup M] [Module (SEnv R S) M]
+    (m : M) (x : S) :
+    rightAct (R := R) (S := S) (-m) x = - rightAct (R := R) (S := S) m x := by
+  have h := rightAct_add_first (R := R) (S := S) (-m) m x
+  rw [neg_add_cancel, rightAct_zero] at h
+  exact eq_neg_of_add_eq_zero_left h.symm
+
+lemma tmul_smul_eq {M : Type u} [AddCommGroup M] [Module (SEnv R S) M]
+    (c d : S) (m : M) :
+    (c ⊗ₜ[R] MulOpposite.op d) • m =
+      leftAct (R := R) (S := S) c (rightAct (R := R) (S := S) m d) := by
+  unfold leftAct rightAct
+  rw [← mul_smul]
+  congr 1
+  rw [Algebra.TensorProduct.tmul_mul_tmul]
+  simp only [mul_one, one_mul]
+
+lemma phiD_mul_eq_pure (σ τ : S ≃ₐ[R] S) (c d a b : S) :
+    phiD σ τ ((c ⊗ₜ[R] MulOpposite.op d) * (a ⊗ₜ[R] MulOpposite.op b)) =
+      (c ⊗ₜ[R] MulOpposite.op d) • phiD σ τ (a ⊗ₜ[R] MulOpposite.op b) -
+        rightAct (R := R) (S := S)
+          (rightAct (R := R) (S := S)
+            ((universalDerivation (R := R) (S := S) σ τ).toLinearMap (σ.symm c))
+            (qComm σ τ (a ⊗ₜ[R] MulOpposite.op b))) d := by
+  rw [qComm_tmul]
+  rw [Algebra.TensorProduct.tmul_mul_tmul]
+  rw [show (MulOpposite.op d : Sᵐᵒᵖ) * MulOpposite.op b = MulOpposite.op (b * d) from (MulOpposite.op_mul b d).symm]
+  rw [phiD_tmul, phiD_tmul]
+  rw [map_mul σ.symm c a]
+  rw [(universalDerivation (R := R) (S := S) σ τ).leibniz (σ.symm c) (σ.symm a)]
+  rw [show σ (σ.symm c) = c from σ.apply_symm_apply c]
+  rw [tmul_smul_eq]
+  simp only [leftAct_rightAct, rightAct_rightAct, leftAct_neg, rightAct_neg_first,
+    mul_assoc, rightAct_add_first]
+  abel
+
+lemma phiD_mul_eq (σ τ : S ≃ₐ[R] S) (c d : S) (z : SEnv R S) :
+    phiD σ τ ((c ⊗ₜ[R] MulOpposite.op d) * z) =
+      (c ⊗ₜ[R] MulOpposite.op d) • phiD σ τ z -
+        rightAct (R := R) (S := S)
+          (rightAct (R := R) (S := S)
+            ((universalDerivation (R := R) (S := S) σ τ).toLinearMap (σ.symm c))
+            (qComm σ τ z)) d := by
+  induction z using TensorProduct.inductionOn with
+  | tmul a b =>
+    rw [show b = MulOpposite.op (MulOpposite.unop b) from rfl]
+    exact phiD_mul_eq_pure σ τ c d a (MulOpposite.unop b)
+  | add z w ihz ihw =>
+    have h1 : (c ⊗ₜ[R] MulOpposite.op d) * (z + w) =
+        (c ⊗ₜ[R] MulOpposite.op d) * z + (c ⊗ₜ[R] MulOpposite.op d) * w := mul_add _ _ _
+    rw [h1, map_add, ihz, ihw]
+    rw [map_add (qComm σ τ), map_add (phiD σ τ)]
+    rw [smul_add, rightAct_add, rightAct_add_first]
+    abel
+
+lemma phiD_smul_mem (σ τ : S ≃ₐ[R] S) (c : SEnv R S) {z : SEnv R S}
+    (hz : z ∈ RingHom.ker (qComm σ τ)) :
+    phiD σ τ (c * z) = c • phiD σ τ z := by
+  have hq : qComm σ τ z = 0 := by
+    rw [RingHom.mem_ker] at hz
+    exact hz
+  induction c using TensorProduct.inductionOn with
+  | tmul a b =>
+    rw [show b = MulOpposite.op (MulOpposite.unop b) from rfl]
+    rw [phiD_mul_eq]
+    rw [hq, rightAct_zero_snd, rightAct_zero, sub_zero]
+  | add c₁ c₂ ih₁ ih₂ =>
+    rw [add_mul, map_add, ih₁, ih₂, add_smul]
+
+/-! ### The `S^e`-linear inverse `λ : J → Ω` -/
+
+noncomputable def lambdaJ (σ τ : S ≃ₐ[R] S) :
+    ↥(RingHom.ker (qComm σ τ)) →ₗ[SEnv R S] Omega (R := R) (S := S) σ τ where
+  toFun := fun z => phiD σ τ z.1
+  map_add' := by
+    intro z w
+    exact (phiD σ τ).map_add z.1 w.1
+  map_smul' := by
+    intro c z
+    have h := phiD_smul_mem σ τ c z.2
+    simpa [smul_eq_mul] using h
+
+lemma lambdaJ_uElem (σ τ : S ≃ₐ[R] S) (x : S) :
+    lambdaJ σ τ ⟨uElem σ τ x, by rw [RingHom.mem_ker]; exact qComm_uElem σ τ x⟩ =
+      freeDClass (R := R) (S := S) σ τ x := by
+  unfold lambdaJ
+  simp only [LinearMap.coe_mk, AddHom.coe_mk]
+  rw [uElem, map_sub, phiD_tmul]
+  rw [show (1 : Sᵐᵒᵖ) = MulOpposite.op (1 : S) from rfl, phiD_tmul]
+  rw [show σ.symm (1 : S) = 1 from map_one σ.symm]
+  rw [show σ.symm (σ x) = x from σ.symm_apply_apply x]
+  rw [TwistedDerivation.map_one (universalDerivation (R := R) (S := S) σ τ)]
+  rw [rightAct_zero, rightAct_one]
+  rw [neg_zero, zero_sub, neg_neg]
+  rfl
+
+/-! ### The two maps are inverse to each other -/
+
+lemma theta_lambda_apply (σ τ : S ≃ₐ[R] S)
+    (z : ↥(RingHom.ker (qComm σ τ))) :
+    derivLiftOmega (R := R) (S := S) σ τ (D_J σ τ) (lambdaJ σ τ z) = z := by
+  have hspan := ker_qComm_eq_span_uElem (R := R) (S := S) σ τ
+  have hz : z.1 ∈ Submodule.span (SEnv R S) (Set.range (uElem σ τ)) := by
+    rw [← hspan]; exact z.2
+  let P : SEnv R S → Prop := fun w =>
+    ∀ hw : w ∈ RingHom.ker (qComm σ τ),
+      derivLiftOmega (R := R) (S := S) σ τ (D_J σ τ) (lambdaJ σ τ ⟨w, hw⟩) = ⟨w, hw⟩
+  have hP : P z.1 := by
+    refine Submodule.span_induction (p := fun w _ => P w) ?_ ?_ ?_ ?_ hz
+    · intro w hw_mem hw
+      obtain ⟨x, rfl⟩ := hw_mem
+      rw [lambdaJ_uElem, derivLiftOmega_D_J_freeD]
+    · intro hw
+      rw [show (⟨(0 : SEnv R S), hw⟩ : ↥(RingHom.ker (qComm σ τ))) = 0 from rfl]
+      rw [map_zero, map_zero]
+    · intro x y hx hy ihx ihy hw
+      have hxker : x ∈ RingHom.ker (qComm σ τ) := by rw [hspan]; exact hx
+      have hyker : y ∈ RingHom.ker (qComm σ τ) := by rw [hspan]; exact hy
+      rw [show (⟨x + y, hw⟩ : ↥(RingHom.ker (qComm σ τ))) =
+          (⟨x, hxker⟩ : ↥(RingHom.ker (qComm σ τ))) + ⟨y, hyker⟩ from rfl]
+      rw [map_add, map_add, ihx hxker, ihy hyker]
+    · intro a x hx ihx hw
+      have hxker : x ∈ RingHom.ker (qComm σ τ) := by rw [hspan]; exact hx
+      rw [show (⟨a • x, hw⟩ : ↥(RingHom.ker (qComm σ τ))) =
+          a • (⟨x, hxker⟩ : ↥(RingHom.ker (qComm σ τ))) from rfl]
+      rw [map_smul, map_smul, ihx hxker]
+  exact hP z.2
+
+lemma linearMap_eq_of_agree_on_span {M N : Type u}
+    [AddCommGroup M] [Module (SEnv R S) M]
+    [AddCommGroup N] [Module (SEnv R S) N]
+    {s : Set M} (hs : Submodule.span (SEnv R S) s = ⊤)
+    (f g : M →ₗ[SEnv R S] N) (h : ∀ x ∈ s, f x = g x) : f = g := by
+  have hk : Submodule.span (SEnv R S) s ≤ LinearMap.ker (f - g) := by
+    apply Submodule.span_le.mpr
+    intro x hx
+    rw [SetLike.mem_coe, LinearMap.mem_ker, LinearMap.sub_apply, h x hx, sub_self]
+  rw [hs] at hk
+  ext x
+  have hx : x ∈ LinearMap.ker (f - g) := hk Submodule.mem_top
+  rw [LinearMap.mem_ker, LinearMap.sub_apply] at hx
+  exact sub_eq_zero.mp hx
+
+lemma lambda_theta_apply (σ τ : S ≃ₐ[R] S) (q : Omega (R := R) (S := S) σ τ) :
+    lambdaJ σ τ (derivLiftOmega (R := R) (S := S) σ τ (D_J σ τ) q) = q := by
+  have h := linearMap_eq_of_agree_on_span (R := R) (S := S)
+    (M := Omega (R := R) (S := S) σ τ) (N := Omega (R := R) (S := S) σ τ)
+    (s := Set.range (freeDClass (R := R) (S := S) σ τ))
+    (span_qOmega_freeD_eq_top (R := R) (S := S) σ τ)
+    (lambdaJ σ τ ∘ₗ derivLiftOmega (R := R) (S := S) σ τ (D_J σ τ))
+    LinearMap.id ?_
+  · exact LinearMap.congr_fun h q
+  · intro x hx
+    obtain ⟨y, rfl⟩ := hx
+    change lambdaJ σ τ (derivLiftOmega (R := R) (S := S) σ τ (D_J σ τ)
+      (freeDClass (R := R) (S := S) σ τ y)) = freeDClass (R := R) (S := S) σ τ y
+    rw [derivLiftOmega_D_J_freeD]
+    exact lambdaJ_uElem σ τ y
+
+/-! ### The isomorphism `Ω_{σ,τ}(S) ≅ ker q_{σ,τ}` -/
+
+noncomputable def omegaCommEquiv (σ τ : S ≃ₐ[R] S) :
+    Omega (R := R) (S := S) σ τ ≃ₗ[SEnv R S] ↥(RingHom.ker (qComm σ τ)) where
+  toFun := derivLiftOmega (R := R) (S := S) σ τ (D_J σ τ)
+  invFun := lambdaJ σ τ
+  left_inv := fun q => lambda_theta_apply σ τ q
+  right_inv := fun z => theta_lambda_apply σ τ z
+  map_add' := (derivLiftOmega (R := R) (S := S) σ τ (D_J σ τ)).map_add
+  map_smul' := (derivLiftOmega (R := R) (S := S) σ τ (D_J σ τ)).map_smul
+
+/-- `θ(d x) = u_x`. -/
+theorem theta_apply (σ τ : S ≃ₐ[R] S) (x : S) :
+    omegaCommEquiv σ τ (freeDClass (R := R) (S := S) σ τ x) =
+      ⟨uElem σ τ x, by rw [RingHom.mem_ker]; exact qComm_uElem σ τ x⟩ :=
+  derivLiftOmega_D_J_freeD σ τ x
+
+/-- `θ(d x) = u_x`, written in `S^e`. -/
+theorem theta_apply_coe (σ τ : S ≃ₐ[R] S) (x : S) :
+    (omegaCommEquiv σ τ (freeDClass (R := R) (S := S) σ τ x) : SEnv R S) =
+      uElem σ τ x :=
+  congrArg Subtype.val (theta_apply σ τ x)
+
+/-- **Proposition 2.3 (`prop:commutative`).** For commutative `S`, the twisted
+Kähler module `Ω_{σ,τ}(S)` is isomorphic, as an `S^e`-module, to the kernel of
+the algebra map `q_{σ,τ} : S^e → S`, `a ⊗ op b ↦ τ(σ⁻¹ a) b`. -/
+theorem omega_comm_equiv (σ τ : S ≃ₐ[R] S) :
+    Nonempty (Omega (R := R) (S := S) σ τ ≃ₗ[SEnv R S]
+      (RingHom.ker (qComm (R := R) (S := S) σ τ))) :=
+  ⟨omegaCommEquiv σ τ⟩
 
 end Research.TwistedKahler
