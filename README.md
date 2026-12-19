@@ -43,7 +43,7 @@ Build the paper with `cd paper && latexmk -pdf twisted-kahler.tex`. Build the Le
 
 One entry per released version, newest first. Each version is also a tag of this repository.
 
-- **v4** (2026-12-19): Proposition 5.5 `prop:twist-nonexistence` (non-existence of transported twists over `ℤ[√−5]`), abstract/introduction updated, Lean debt rows closed (`twist_unique`, `rank_one_inner`, `omega_comm_equiv`), prior-art gate v3, citation excerpts improved (all 67 rows support on the v4 tex).
+- **v4** (2026-12-19): Proposition 5.5 `prop:twist-nonexistence` (non-existence of transported twists over `ℤ[√−5]`), abstract/introduction updated, Lean debt rows closed (`twist_unique`, `rank_one_inner`, `omega_comm_equiv`), prior-art gate v3, citation excerpts improved (all 68 rows support on the v4 tex).
 - **v3** (2026-12-18): introduction prose: removed `\paragraph{Prior art.}` and `\paragraph{New contribution.}` meta run-in headings, folded related work and contribution into the Introduction, rephrased "is prior art"; body-style rule 42 checker and test; all gates PASS on tex_sha `0e96b7612867`; 1 Lean sorry remains.
 - **v2** (2026-12-18): referee revision: M1–M5 fixes (pair/map convention, strict Morita definition, conditional Morita statements, Lean statement alignment, prior-art citation corrections); references map/zip; all gates PASS on tex_sha `37c7d3e1c01c`; 1 Lean sorry remains.
 - **v1** (2026-12-18): scaffold created from the rank-1 idea; definitions, theorem
